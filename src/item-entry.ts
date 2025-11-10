@@ -1,5 +1,6 @@
 import { Item, updateItemBoxCount, updateItemTotalCount, updateItemBorrowedCount, updateItemNameNotesAndKeywords } from "./database";
 import { Counter } from "./counter";
+import { Dialog, FormDialog } from "./dialog";
 
 export class ItemEntry {
     public root: HTMLElement;
@@ -212,7 +213,7 @@ class ExpandedItemEntry {
     private boxCounter: Counter;
     private totalCounter: Counter;
     private borrowedCounter: Counter;
-    private editDialog: EditItemDialog;
+    private editDialog: FormDialog<{name: string, notes: string, keywords: string}>;
 
     constructor(parent: ItemEntry, root: HTMLElement) {
         this.root = root;
@@ -342,7 +343,11 @@ class ExpandedItemEntry {
         root.appendChild(editButtonElement);
         const editDialogRoot = document.createElement('div');
         editDialogRoot.classList.add('hidden');
-        this.editDialog = new EditItemDialog(parent.item, editDialogRoot, this.onDialogSave.bind(this));
+        this.editDialog = new FormDialog<{name: string, notes: string, keywords: string}>(editDialogRoot, {
+            name: { type: 'text', label: 'Name' },
+            notes: { type: 'textarea', label: 'Notes' },
+            keywords: { type: 'text', label: 'Keywords' },
+        }, this.onDialogSave.bind(this));
         root.appendChild(editDialogRoot);
 
         this.boxCounter.onValueChange = this.onBoxCounterValueChange.bind(this);
@@ -366,7 +371,11 @@ class ExpandedItemEntry {
 
     onEditButtonClick(event: Event) {
         event.stopPropagation();
-        this.editDialog.show();
+        this.editDialog.show({
+            name: this.parent.item.name,
+            notes: this.parent.item.notes,
+            keywords: this.parent.item.keywords.join(' '),
+        });
     }
 
     onBoxCounterValueChange(value: number) {
@@ -385,7 +394,10 @@ class ExpandedItemEntry {
         this.refresh();
     }
 
-    onDialogSave() {
+    onDialogSave(values: {name: string, notes: string, keywords: string}) {
+        this.parent.item.name = values.name;
+        this.parent.item.notes = values.notes;
+        this.parent.item.keywords = values.keywords.split(/[ \t,]+/).filter(k => k.length > 0);
         updateItemNameNotesAndKeywords(this.parent.item);
         this.refresh();
     }
@@ -395,207 +407,5 @@ class ExpandedItemEntry {
         this.totalCounter.commitChanges();
         this.borrowedCounter.commitChanges();
         this.editDialog.hide();
-    }
-}
-
-class EditItemDialog {
-    public root: HTMLElement;
-    private modalContent: HTMLDivElement;
-    private nameInput: HTMLInputElement;
-    private notesInput: HTMLTextAreaElement;
-    private keywordsInput: HTMLInputElement;
-    private saveButton: HTMLButtonElement;
-    private cancelButton: HTMLButtonElement;
-    private onSave: () => void;
-    private item: Item;
-
-    constructor(item: Item, root: HTMLElement, onSave: () => void) {
-        this.root = root;
-        this.onSave = onSave;
-        this.item = item;
-        
-        root.innerHTML = `
-        <style>
-            .edit-item-dialog {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100vw;
-                height: 100vh;
-                background-color: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-            .edit-item-dialog.hidden {
-                display: none;
-            }
-            .edit-item-dialog .modal-content {
-                background: #fff;
-                border-radius: 14px;
-                padding: 24px 16px 16px 16px;
-                max-width: 95vw;
-                min-width: 0;
-                width: 95vw;
-                box-sizing: border-box;
-                display: flex;
-                flex-direction: column;
-                gap: 16px;
-                box-shadow: 0 2px 24px rgba(0,0,0,0.18);
-            }
-            .edit-item-dialog label {
-                font-size: 1em;
-                font-weight: 600;
-                margin-bottom: 4px;
-                margin-top: 4px;
-                color: #212121;
-                display: block;
-            }
-            .edit-item-dialog textarea, 
-            .edit-item-dialog input[type="text"] {
-                font-size: 1em;
-                width: 100%;
-                padding: 8px;
-                margin-top: 2px;
-                margin-bottom: 10px;
-                border: 1px solid #bbb;
-                border-radius: 6px;
-                resize: vertical;
-                box-sizing: border-box;
-            }
-            .edit-item-dialog textarea {
-                min-height: 70px;
-                max-height: 180px;
-                line-height: 1.3;
-            }
-            .edit-item-dialog .button-bar {
-                display: flex;
-                flex-direction: row;
-                gap: 12px;
-                justify-content: flex-end;
-            }
-            .edit-item-dialog button {
-                font-size: 1.05em;
-                padding: 8px 26px;
-                border-radius: 8px;
-                border: none;
-                background: #1976d2;
-                color: #fff;
-                cursor: pointer;
-                font-weight: 500;
-                transition: background 0.2s;
-            }
-            .edit-item-dialog button.cancel {
-                background: #f3f3f3;
-                color: #333;
-                border: 1px solid #ddd;
-            }
-            .edit-item-dialog button:active {
-                background: #1561ad;
-            }
-        </style>
-        `;
-
-        root.classList.add('edit-item-dialog', 'hidden');
-
-        // Modal content container
-        this.modalContent = document.createElement('div');
-        this.modalContent.classList.add('modal-content');
-        root.appendChild(this.modalContent);
-
-        // Name field
-        const nameLabel = document.createElement('label');
-        nameLabel.setAttribute('for', 'edit-name');
-        nameLabel.innerText = 'Name:';
-        this.modalContent.appendChild(nameLabel);
-
-        this.nameInput = document.createElement('input');
-        this.nameInput.id = 'edit-name';
-        this.nameInput.type = 'text';
-        this.nameInput.placeholder = 'Enter item name';
-        this.nameInput.value = item.name;
-        this.modalContent.appendChild(this.nameInput);
-
-        // Notes field
-        const notesLabel = document.createElement('label');
-        notesLabel.setAttribute('for', 'edit-notes');
-        notesLabel.innerText = 'Notes:';
-        this.modalContent.appendChild(notesLabel);
-
-        this.notesInput = document.createElement('textarea');
-        this.notesInput.id = 'edit-notes';
-        this.notesInput.placeholder = 'Enter notes about the item...';
-        this.notesInput.value = item.notes;
-        this.modalContent.appendChild(this.notesInput);
-
-        // Keywords field
-        const keywordsLabel = document.createElement('label');
-        keywordsLabel.setAttribute('for', 'edit-keywords');
-        keywordsLabel.innerText = 'Keywords:';
-        this.modalContent.appendChild(keywordsLabel);
-
-        this.keywordsInput = document.createElement('input');
-        this.keywordsInput.id = 'edit-keywords';
-        this.keywordsInput.type = 'text';
-        this.keywordsInput.placeholder = 'Space-separated keywords';
-        this.keywordsInput.value = item.keywords.join(' ');
-        this.modalContent.appendChild(this.keywordsInput);
-
-        // Button bar
-        const buttonBar = document.createElement('div');
-        buttonBar.classList.add('button-bar');
-        this.saveButton = document.createElement('button');
-        this.saveButton.type = 'button';
-        this.saveButton.innerText = 'Save';
-
-        this.cancelButton = document.createElement('button');
-        this.cancelButton.type = 'button';
-        this.cancelButton.innerText = 'Cancel';
-        this.cancelButton.classList.add('cancel');
-
-        buttonBar.appendChild(this.cancelButton);
-        buttonBar.appendChild(this.saveButton);
-        this.modalContent.appendChild(buttonBar);
-
-        // Hide dialog when clicking outside modal content
-        root.addEventListener('click', (event) => {
-            // Prevent event propagation to the parent unconditionally..
-            event.stopPropagation();
-
-            // Hide the dialog if the user clicks outside the modal content.
-            if (event.target === root) {
-                this.hide();
-            }
-        });
-
-        // Cancel button behavior
-        this.cancelButton.addEventListener('click', (event) => {
-            event.stopPropagation();
-            this.hide();
-        });
-
-        // Save button callback. You can replace this.onSave externally as needed.
-        this.saveButton.addEventListener('click', (event) => {
-            event.stopPropagation();
-            // Update the item with the new values.
-            this.item.name = this.nameInput.value;
-            this.item.notes = this.notesInput.value;
-            this.item.keywords = this.keywordsInput.value.split(/[ \t,]+/).filter(k => k.length > 0);
-            this.onSave();
-            this.hide();
-        });
-    }
-
-    show() {
-        // Refresh the input values from the item.
-        this.nameInput.value = this.item.name;
-        this.notesInput.value = this.item.notes;
-        this.keywordsInput.value = this.item.keywords.join(' ');
-        this.root.classList.remove('hidden');
-    }
-
-    hide() {
-        this.root.classList.add('hidden');
     }
 }

@@ -1,9 +1,11 @@
 import { getLocations, Location } from './database';
+import { NavigationBar } from './navbar';
 import { SearchBar } from './search-bar';
 
 let locationList: LocationList | null = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+    const navigationBarElement = document.getElementById('navigation-bar');
     const searchBarElement = document.getElementById('search-bar');
     const locationListElement = document.getElementById('location-list');
     if (!locationListElement) {
@@ -12,21 +14,30 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!searchBarElement) {
         throw new Error('Search bar element not found');
     }
+    if (!navigationBarElement) {
+        throw new Error('Navigation bar element not found');
+    }
+    new NavigationBar(navigationBarElement, 'Home');
     new SearchBar(searchBarElement);
-    locationList = new LocationList(locationListElement, getLocations());
+    locationList = new LocationList(locationListElement, getLocations(), location => {
+        window.location.href = `/location-view.html?locationUuid=${location.locationUuid}`;
+    });
 });
 
-class LocationList {
-    private root: HTMLElement;
+export class LocationList {
+    public root: HTMLElement;
+    
     private entries: { location: Location, element: HTMLElement }[];
     private loadingDiv: HTMLElement;
     private emptyDiv: HTMLElement;
     private gridContainer: HTMLElement;
+    private onLocationClick: (location: Location) => void;
 
-    constructor(root: HTMLElement, locations: Promise<Location[]>) {
+    constructor(root: HTMLElement, locations: Promise<Location[]>, onLocationClick: (location: Location) => void) {
         this.root = root;
         this.entries = [];
         locations.then(this.setLocations.bind(this));
+        this.onLocationClick = onLocationClick;
 
         root.innerHTML = `<style>
             #location-list .grid-container {
@@ -84,7 +95,7 @@ class LocationList {
         this.root.appendChild(this.gridContainer);
     }
 
-    private setLocations(locations: Location[]) {
+    setLocations(locations: Location[]) {
         this.entries.forEach(entry => {
             entry.element.remove();
         });
@@ -97,7 +108,7 @@ class LocationList {
             }
             element.role = 'button';
             element.addEventListener('click', () => {
-                window.location.href = `/location-view.html?locationUuid=${location.locationUuid}`;
+                this.onLocationClick(location);
             });
             this.gridContainer.appendChild(element);
             return { location, element };

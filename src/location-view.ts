@@ -1,11 +1,16 @@
 import { getLocation, Location, SubLocation } from "./database";
 import { ItemEntry } from "./item-entry";
+import { NavigationBar } from "./navbar";
 import { SearchBar } from "./search-bar";
 
 document.addEventListener('DOMContentLoaded', () => {
+    const navigationBarElement = document.getElementById('navigation-bar');
     const locationDetailsElement = document.getElementById('location-details');
     const searchBarElement = document.getElementById('search-bar');
     const subLocationListElement = document.getElementById('sub-location-list');
+    if (!navigationBarElement) {
+        throw new Error('Navigation bar element not found');
+    }
     if (!locationDetailsElement) {
         throw new Error('Location details element not found');
     }
@@ -20,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('Location UUID not found');
     }
     const locationPromise = getLocation(locationUuid);
+    new NavigationBar(navigationBarElement, 'Location View');
     new LocationDetails(locationDetailsElement, locationPromise);
     new SearchBar(searchBarElement);
     new SubLocationList(subLocationListElement, locationPromise.then(location => location.subLocations));
@@ -39,7 +45,7 @@ class LocationDetails {
         root.innerHTML = `<style>
             #location-details {
                 width: 100%;
-                padding: 12px 0;
+                padding-bottom: 12px;
             }
             
             #location-details .location-details-container {
@@ -127,10 +133,6 @@ class LocationDetails {
                 display: none;
             }
         </style>`;
-        const backButton = document.createElement('button');
-        backButton.innerText = '<- Back';
-        backButton.addEventListener('click', () => window.history.back());
-        root.appendChild(backButton);
         const container = document.createElement('div');
         this.iconContainerElement = document.createElement('div');
         this.iconContainerElement.classList.add('icon-container');
