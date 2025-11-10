@@ -1,14 +1,17 @@
 :global(#search-bar) {
+    --input-h-padding: 10px;
     background-color: #f0f0f0;
     border: 1px solid #ccc;
     border-radius: 5px;
     padding: 10px;
     position: relative;
+    display: flex;
+    flex-direction: row;
     
     input {
-        width: 100%;
+        flex: 1;
         border: none;
-        padding: 10px;
+        padding: var(--input-h-padding);
         font-size: 1.2em;
     }
     .clear-button {
@@ -17,7 +20,7 @@
         right: 10px;
         top: 50%;
         transform: translateY(-50%);
-        height: calc(100% - 20px); /* 20px is the padding of the input */
+        height: calc(100% - 2 * var(--input-h-padding));
         aspect-ratio: 1 / 1;
         font-size: 1.2em;
         font-weight: bold;
