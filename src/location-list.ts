@@ -1,9 +1,10 @@
 import { Location } from "./database";
+import styles from './location-list.module.css';
 
 export class LocationList {
     public root: HTMLElement;
     
-    private entries: { location: Location, element: HTMLElement }[];
+    private entries: LocationButton[];
     private loadingDiv: HTMLElement;
     private emptyDiv: HTMLElement;
     private gridContainer: HTMLElement;
@@ -14,110 +15,45 @@ export class LocationList {
         this.entries = [];
         locations.then(this.setLocations.bind(this));
         this.onLocationClick = onLocationClick;
-
-        root.innerHTML = `<style>
-            #location-list .grid-container {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                width: 100%;
-            }
-            #location-list .hidden { display: none; }
-            #location-list .location-button {
-                margin: 5% 10%;
-                padding: 10%;
-                font-size: 1.4em;
-                text-align: center;
-                border: 1px solid #ccc;
-                border-radius: 5px;
-                background-color: #f0f0f0;
-                color: #333;
-                cursor: pointer;
-                transition: background-color 0.3s ease;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                transition: background-color 0.3s ease;
-                user-select: none;
-            }
-            #location-list .location-button-name {
-                font-size: 1.4em;
-                text-align: center;
-            }
-            #location-list .location-button-clarifier {
-                font-size: 0.8em;
-                text-align: center;
-            }
-            #location-list .location-button-no-clarifier .location-button-clarifier {
-                display: none;
-            }
-            #location-list .location-button:hover {
-                background-color: #e0e0e0;
-            }
-            #location-list .location-button:active {
-                background-color: #d0d0d0;
-            }
-
-            #location-list.wobble .location-button {
-                animation: wobble 0.5s infinite;
-            }
-
-            @keyframes wobble {
-                0% { transform: translateX(4px) rotate(2deg); }
-                15% { transform: translateX(-4px) rotate(-2deg); }
-                30% { transform: translateX(4px) rotate(2deg); }
-                45% { transform: translateX(-4px) rotate(-2deg); }
-                60% { transform: translateX(2px) rotate(1deg); }
-                75% { transform: translateX(-2px) rotate(-1deg); }
-            }
-        </style>`
         this.loadingDiv = document.createElement('div');
-        this.loadingDiv.classList.add('loading');
+        this.loadingDiv.classList.add(styles['loading']);
         this.loadingDiv.innerHTML = 'Loading Locations...';
         this.root.appendChild(this.loadingDiv);
         this.emptyDiv = document.createElement('div');
-        this.emptyDiv.classList.add('empty', 'hidden');
+        this.emptyDiv.classList.add(styles['empty'], styles['hidden']);
         this.emptyDiv.innerHTML = 'No locations found';
         this.root.appendChild(this.emptyDiv);
         this.gridContainer = document.createElement('div');
-        this.gridContainer.classList.add('grid-container', 'hidden');
+        this.gridContainer.classList.add(styles['grid-container'], styles['hidden']);
         this.root.appendChild(this.gridContainer);
     }
 
     set wobble(wobble: boolean) {
         if (wobble) {
-            this.root.classList.add('wobble');
+            this.root.classList.add(styles['wobble']);
         } else {
-            this.root.classList.remove('wobble');
+            this.root.classList.remove(styles['wobble']);
         }
     }
 
     get wobble(): boolean {
-        return this.root.classList.contains('wobble');
+        return this.root.classList.contains(styles['wobble']);
     }
 
     setLocations(locations: Location[]) {
+        this.loadingDiv.classList.add(styles['hidden']);
         this.entries.forEach(entry => {
-            entry.element.remove();
+            entry.root.remove();
         });
-        this.entries = locations.map(location => {
-            const element = document.createElement('div');
-            element.classList.add('location-button');
-            element.innerHTML = `<div class="location-button-name">${location.name}</div><div class="location-button-clarifier">${location.clarifier}</div>`;
-            if (!location.clarifier) {
-                element.classList.add('location-button-no-clarifier');
-            }
-            element.role = 'button';
-            element.addEventListener('click', () => {
-                this.onLocationClick(location);
-            });
-            this.gridContainer.appendChild(element);
-            return { location, element };
-        });
+        this.entries = locations.map(location => new LocationButton(document.createElement('div'), location, this.onLocationClick));
+        for (const entry of this.entries) {
+            this.gridContainer.appendChild(entry.root);
+        }
         if (this.entries.length > 0) {
-            this.root.classList.add('loaded');
+            this.emptyDiv.classList.add(styles['hidden']);
+            this.root.classList.add(styles['loaded']);
         } else if (this.entries.length === 0) {
-            this.root.innerHTML = '<div class="empty">No locations found</div>';
+            this.emptyDiv.classList.remove(styles['hidden']);
         }
 
         this.loadingDiv.classList.add('hidden');
@@ -126,5 +62,31 @@ export class LocationList {
         } else {
             this.gridContainer.classList.add('hidden');
         }
+    }
+}
+
+export class LocationButton {
+    public root: HTMLElement;
+    public location: Location;
+    public onLocationClick: (location: Location) => void;
+    public nameElement: HTMLElement;
+    public clarifierElement: HTMLElement;
+    public constructor(root: HTMLElement, location: Location, onLocationClick: (location: Location) => void) {
+        this.root = root;
+        this.location = location;
+        root.classList.add(styles['location-button']);
+        this.onLocationClick = onLocationClick;
+        this.nameElement = document.createElement('div');
+        this.nameElement.classList.add(styles['location-button-name']);
+        this.nameElement.innerText = location.name;
+        this.root.appendChild(this.nameElement);
+        this.clarifierElement = document.createElement('div');
+        this.clarifierElement.classList.add(styles['location-button-clarifier']);
+        this.clarifierElement.innerText = location.clarifier ?? '';
+        this.root.appendChild(this.clarifierElement);
+        this.root.role = 'button';
+        this.root.addEventListener('click', () => {
+            this.onLocationClick(location);
+        });
     }
 }
