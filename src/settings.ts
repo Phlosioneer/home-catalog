@@ -1,4 +1,4 @@
-import { LocationList } from './index';
+import { LocationList } from './location-list';
 import { NavigationBar } from './navbar';
 import { getLocations, removeLocation } from './database';
 import { Dialog, FormDialog } from './dialog';
