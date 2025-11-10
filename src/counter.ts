@@ -1,5 +1,5 @@
-
-const COUNTER_UPDATE_DELAY = 1000;
+import styles from './counter.module.css';
+const COUNTER_UPDATE_DELAY = 3000;
 
 
 export class Counter {
@@ -24,77 +24,22 @@ export class Counter {
         this.pluralName = pluralName;
         this.onValueChange = null;
         this.updateTimeout = undefined;
-        root.innerHTML = `<style>
-            .counter {
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                gap: 4px;
-            }
-            
-            .counter .minus-button,
-            .counter .plus-button {
-                display: block;
-                width: 40px;
-                height: 40px;
-                align-items: center;
-                justify-content: center;
-                font-size: 1.4em;
-                font-weight: 600;
-                border: 2px solid #ddd;
-                border-radius: 8px;
-                background-color: #fff;
-                color: #333;
-                cursor: pointer;
-                transition: all 0.2s ease;
-                user-select: none;
-            }
-            
-            .counter .minus-button:hover,
-            .counter .plus-button:hover {
-                background-color: #f0f0f0;
-                border-color: #007bff;
-                color: #007bff;
-            }
-            
-            .counter .minus-button:active,
-            .counter .plus-button:active {
-                transform: scale(0.95);
-            }
-            
-            .counter .minus-button.disabled,
-            .counter .plus-button.disabled {
-                opacity: 0.3;
-                cursor: not-allowed;
-                pointer-events: none;
-            }
-            
-            .counter .count {
-                flex: 1;
-                text-align: center;
-                justify-content: center;
-                font-size: 1em;
-                font-weight: 500;
-                color: #555;
-                padding: 0 8px;
-                white-space: nowrap;
-            }
-        </style>`;
-        root.classList.add('counter');
+        root.classList.add(styles['counter']);
         this.minusButtonElement = document.createElement('button');
-        this.minusButtonElement.classList.add('minus-button');
+        this.minusButtonElement.classList.add(styles['minus-button']);
         this.minusButtonElement.innerText = '-';
         this.minusButtonElement.addEventListener('click', this.onMinusButtonClick.bind(this));
         root.appendChild(this.minusButtonElement);
         this.countElement = document.createElement('div');
-        this.countElement.classList.add('count');
+        this.countElement.classList.add(styles['count']);
         this.countElement.innerText = `${count} ${count === 1 ? this.singularName : this.pluralName}`;
         root.appendChild(this.countElement);
         this.plusButtonElement = document.createElement('button');
-        this.plusButtonElement.classList.add('plus-button');
+        this.plusButtonElement.classList.add(styles['plus-button']);
         this.plusButtonElement.innerText = '+';
         this.plusButtonElement.addEventListener('click', this.onPlusButtonClick.bind(this));
         root.appendChild(this.plusButtonElement);
+        root.addEventListener('focusout', this.commitChanges.bind(this));
         this._minValue = 0;
         this._maxValue = Infinity;
         this._value = count;
@@ -125,14 +70,14 @@ export class Counter {
 
     private update() {
         if (this._value <= this._minValue) {
-            this.minusButtonElement.classList.add('disabled');
+            this.minusButtonElement.classList.add(styles['disabled']);
         } else {
-            this.minusButtonElement.classList.remove('disabled');
+            this.minusButtonElement.classList.remove(styles['disabled']);
         }
         if (this._value >= this._maxValue) {
-            this.plusButtonElement.classList.add('disabled');
+            this.plusButtonElement.classList.add(styles['disabled']);
         } else {
-            this.plusButtonElement.classList.remove('disabled');
+            this.plusButtonElement.classList.remove(styles['disabled']);
         }
         this.countElement.innerText = `${this._value} ${this._value === 1 ? this.singularName : this.pluralName}`;
     }
@@ -156,6 +101,7 @@ export class Counter {
         if (this.onValueChange) {
             clearTimeout(this.updateTimeout);
             this.updateTimeout = setTimeout(this.handleDelayedUpdate, COUNTER_UPDATE_DELAY);
+            this.root.classList.add(styles['uncommitted-changes']);
         }
     }
 
@@ -164,6 +110,7 @@ export class Counter {
         if (this.onValueChange) {
             this.onValueChange(this._value);
         }
+        this.root.classList.remove(styles['uncommitted-changes']);
     };
 
     commitChanges() {

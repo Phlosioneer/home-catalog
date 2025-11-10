@@ -57,6 +57,19 @@ export class LocationList {
             #location-list .location-button:active {
                 background-color: #d0d0d0;
             }
+
+            #location-list.wobble .location-button {
+                animation: wobble 0.5s infinite;
+            }
+
+            @keyframes wobble {
+                0% { transform: translateX(4px) rotate(2deg); }
+                15% { transform: translateX(-4px) rotate(-2deg); }
+                30% { transform: translateX(4px) rotate(2deg); }
+                45% { transform: translateX(-4px) rotate(-2deg); }
+                60% { transform: translateX(2px) rotate(1deg); }
+                75% { transform: translateX(-2px) rotate(-1deg); }
+            }
         </style>`
         this.loadingDiv = document.createElement('div');
         this.loadingDiv.classList.add('loading');
@@ -69,6 +82,18 @@ export class LocationList {
         this.gridContainer = document.createElement('div');
         this.gridContainer.classList.add('grid-container', 'hidden');
         this.root.appendChild(this.gridContainer);
+    }
+
+    set wobble(wobble: boolean) {
+        if (wobble) {
+            this.root.classList.add('wobble');
+        } else {
+            this.root.classList.remove('wobble');
+        }
+    }
+
+    get wobble(): boolean {
+        return this.root.classList.contains('wobble');
     }
 
     setLocations(locations: Location[]) {

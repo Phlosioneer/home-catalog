@@ -1,0 +1,223 @@
+.hidden {
+    display: none;
+}
+
+:global(#location-details) {
+    width: 100%;
+    padding-bottom: 12px;
+
+
+    .location-details-container {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto auto;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .icon-container {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        margin-right: 12px;
+    }
+
+    .location-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: #f5f5f5;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .location-name {
+        grid-column: 2;
+        grid-row: 1;
+        font-size: 1.4em;
+        font-weight: 600;
+        text-align: left;
+        color: #333;
+    }
+
+    .location-clarifier {
+        grid-column: 2;
+        grid-row: 2;
+        font-size: 0.9em;
+        text-align: left;
+        color: #666;
+    }
+
+    .show-diagram-button {
+        display: none;
+    }
+
+    &.has-diagram .show-diagram-button {
+        display: block;
+        grid-column: 2;
+        grid-row: 3;
+        font-size: 0.9em;
+        text-align: left;
+        width: fit-content;
+        padding: 6px 12px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    &.has-diagram .show-diagram-button:hover {
+        background-color: #0056b3;
+    }
+
+    .diagram {
+        width: 100%;
+        margin-top: 16px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .diagram:hover {
+        transform: scale(1.02);
+    }
+}
+
+:global(#sub-location-list) {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+
+
+    .loading,
+    .empty {
+        font-size: 1.2em;
+        text-align: center;
+        color: #666;
+        padding: 32px;
+    }
+}
+
+.sub-location-entry {
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 16px;
+    transition: box-shadow 0.2s ease;
+
+    &:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .header {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 12px;
+        cursor: pointer;
+        user-select: none;
+
+        .name {
+            grid-column: 1;
+            grid-row: 1;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1.3em;
+            color: #333;
+        }
+
+        .count {
+            grid-column: 1;
+            grid-row: 2;
+            text-align: left;
+            font-size: 0.95em;
+            color: #666;
+        }
+
+        .add-button {
+            grid-column: 3;
+            grid-row: 1 / 3;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6em;
+            font-weight: 600;
+            color: #007bff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            background: none;
+            border: 2px solid #007bff;
+            border-radius: 12px;
+            background-color: #f8f9fa;
+        }
+
+        .add-button:hover {
+            background-color: #007bff;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .add-button:active {
+            transform: scale(0.95);
+        }
+
+        .toggle-indicator {
+            width: 50px;
+            height: 50px;
+            grid-column: 2;
+            grid-row: 1 / 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .down-arrow {
+            font-size: 1.4em;
+            font-weight: bold;
+            font-family: sans-serif;
+            color: #666;
+            transform: rotate(-90deg);
+            transition: transform 0.3s ease, color 0.2s ease;
+        }
+    }
+
+    &.expanded {
+        .header .down-arrow {
+            transform: rotate(0deg);
+            color: #007bff;
+        }
+
+        .item-list {
+            display: block;
+        }
+    }
+
+    .empty {
+        font-size: 1.1em;
+        text-align: center;
+        color: #999;
+        padding: 24px;
+        font-style: italic;
+    }
+
+    .empty.hidden {
+        display: none;
+    }
+
+    .item-list {
+        display: none;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid #e0e0e0;
+    }
+}

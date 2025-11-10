@@ -1,3 +1,4 @@
+import styles from './dialog.module.css';
 
 export class Dialog {
     public root: HTMLElement;
@@ -7,40 +8,9 @@ export class Dialog {
     constructor(root: HTMLElement, onDismissed: (() => void) | null = null) {
         this.onDismissed = onDismissed;
         this.root = root;
-        root.innerHTML = `<style>
-            .dialog {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100vw;
-                height: 100vh;
-                background-color: rgba(0, 0, 0, 0.5);
-                z-index: 1000;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-            .dialog.hidden {
-                display: none;
-            }
-            .dialog .modal-content {
-                background: #fff;
-                border-radius: 14px;
-                padding: 24px 16px 16px 16px;
-                max-width: 95vw;
-                min-width: 0;
-                width: 95vw;
-                box-sizing: border-box;
-                display: flex;
-                flex-direction: column;
-                gap: 16px;
-                box-shadow: 0 2px 24px rgba(0,0,0,0.18);
-            }
-        </style>`;
-
-        this.root.classList.add('dialog', 'hidden');
+        this.root.classList.add(styles['dialog'], styles['hidden']);
         this.contentElement = document.createElement('div');
-        this.contentElement.classList.add('modal-content');
+        this.contentElement.classList.add(styles['modal-content']);
         this.root.appendChild(this.contentElement);
 
         // Hide the dialog when clicking outside the modal content.
@@ -56,11 +26,11 @@ export class Dialog {
     }
 
     show() {
-        this.root.classList.remove('hidden');
+        this.root.classList.remove(styles['hidden']);
     }
 
     hide() {
-        this.root.classList.add('hidden');
+        this.root.classList.add(styles['hidden']);
     }
 }
 
@@ -79,62 +49,7 @@ export class FormDialog<T extends Record<string, string>> {
 
         this.parent = new Dialog(root, () => {});
         this.modalContent = this.parent.contentElement;
-        this.modalContent.classList.add('form-dialog');
-        
-        this.modalContent.innerHTML = `
-        <style>
-            .form-dialog label {
-                font-size: 1em;
-                font-weight: 600;
-                margin-bottom: 4px;
-                margin-top: 4px;
-                color: #212121;
-                display: block;
-            }
-            .form-dialog textarea, 
-            .form-dialog input[type="text"] {
-                font-size: 1em;
-                width: 100%;
-                padding: 8px;
-                margin-top: 2px;
-                margin-bottom: 10px;
-                border: 1px solid #bbb;
-                border-radius: 6px;
-                resize: vertical;
-                box-sizing: border-box;
-            }
-            .form-dialog textarea {
-                min-height: 70px;
-                max-height: 180px;
-                line-height: 1.3;
-            }
-            .form-dialog .button-bar {
-                display: flex;
-                flex-direction: row;
-                gap: 12px;
-                justify-content: flex-end;
-            }
-            .form-dialog button {
-                font-size: 1.05em;
-                padding: 8px 26px;
-                border-radius: 8px;
-                border: none;
-                background: #1976d2;
-                color: #fff;
-                cursor: pointer;
-                font-weight: 500;
-                transition: background 0.2s;
-            }
-            .form-dialog button.cancel {
-                background: #f3f3f3;
-                color: #333;
-                border: 1px solid #ddd;
-            }
-            .form-dialog button:active {
-                background: #1561ad;
-            }
-        </style>
-        `;
+        this.modalContent.classList.add(styles['form-dialog']);
 
         this.formFields = Object.fromEntries(Object.entries(formFields).map(([key, field]) => {
             const label = document.createElement('label');
@@ -159,7 +74,7 @@ export class FormDialog<T extends Record<string, string>> {
 
         // Button bar
         const buttonBar = document.createElement('div');
-        buttonBar.classList.add('button-bar');
+        buttonBar.classList.add(styles['button-bar']);
         this.saveButton = document.createElement('button');
         this.saveButton.type = 'button';
         this.saveButton.innerText = 'Save';
@@ -167,7 +82,7 @@ export class FormDialog<T extends Record<string, string>> {
         this.cancelButton = document.createElement('button');
         this.cancelButton.type = 'button';
         this.cancelButton.innerText = 'Cancel';
-        this.cancelButton.classList.add('cancel');
+        this.cancelButton.classList.add(styles['cancel']);
 
         buttonBar.appendChild(this.cancelButton);
         buttonBar.appendChild(this.saveButton);
