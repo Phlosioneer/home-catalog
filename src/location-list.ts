@@ -2,19 +2,20 @@ import { Location } from "./database";
 import styles from './location-list.module.css';
 
 export class LocationList {
-    public root: HTMLElement;
+    public readonly root: HTMLElement;
     
     private entries: LocationButton[];
-    private loadingDiv: HTMLElement;
-    private emptyDiv: HTMLElement;
-    private gridContainer: HTMLElement;
-    private onLocationClick: (location: Location) => void;
+    private readonly loadingDiv: HTMLElement;
+    private readonly emptyDiv: HTMLElement;
+    private readonly gridContainer: HTMLElement;
+    private readonly onLocationClick: (location: Location) => void;
 
-    constructor(root: HTMLElement, locations: Promise<Location[]>, onLocationClick: (location: Location) => void) {
-        this.root = root;
+    constructor(locations: Promise<Location[]>, onLocationClick: (location: Location) => void) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['location-list']);
+        this.onLocationClick = onLocationClick;
         this.entries = [];
         locations.then(this.setLocations.bind(this));
-        this.onLocationClick = onLocationClick;
         this.loadingDiv = document.createElement('div');
         this.loadingDiv.classList.add(styles['loading']);
         this.loadingDiv.innerHTML = 'Loading Locations...';
@@ -45,7 +46,7 @@ export class LocationList {
         this.entries.forEach(entry => {
             entry.root.remove();
         });
-        this.entries = locations.map(location => new LocationButton(document.createElement('div'), location, this.onLocationClick));
+        this.entries = locations.map(location => new LocationButton(location, this.onLocationClick));
         for (const entry of this.entries) {
             this.gridContainer.appendChild(entry.root);
         }
@@ -71,10 +72,10 @@ export class LocationButton {
     public onLocationClick: (location: Location) => void;
     public nameElement: HTMLElement;
     public clarifierElement: HTMLElement;
-    public constructor(root: HTMLElement, location: Location, onLocationClick: (location: Location) => void) {
-        this.root = root;
+    public constructor(location: Location, onLocationClick: (location: Location) => void) {
+        this.root = document.createElement('div');
         this.location = location;
-        root.classList.add(styles['location-button']);
+        this.root.classList.add(styles['location-button']);
         this.onLocationClick = onLocationClick;
         this.nameElement = document.createElement('div');
         this.nameElement.classList.add(styles['location-button-name']);

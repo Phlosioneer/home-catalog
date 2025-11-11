@@ -1,39 +1,36 @@
 import { Item, updateItemBoxCount, updateItemTotalCount, updateItemBorrowedCount, updateItemNameNotesAndKeywords } from "./database";
 import { Counter } from "./counter";
-import { Dialog, FormDialog } from "./dialog";
+import { FormDialog } from "./dialog";
 import styles from './item-entry.module.css';
 
 export class ItemEntry {
-    public root: HTMLElement;
+    public readonly root: HTMLElement;
     public item: Item;
 
     private expandedVersion: ExpandedItemEntry;
     private collapsedVersion: CollapsedItemEntry;
 
-    constructor(item: Item, root: HTMLElement) {
-        this.root = root;
+    constructor(item: Item) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['item-entry']);
         this.item = item;
-
-        root.classList.add(styles['item-entry']);
         const indent = document.createElement('div');
         indent.classList.add(styles['indent']);
-        root.appendChild(indent);
-        const collapsedRoot = document.createElement('div');
-        this.collapsedVersion = new CollapsedItemEntry(this, collapsedRoot);
-        root.appendChild(collapsedRoot);
-        const expandedRoot = document.createElement('div');
-        expandedRoot.classList.add(styles['hidden']);
-        this.expandedVersion = new ExpandedItemEntry(this, expandedRoot);
-        root.appendChild(expandedRoot);
+        this.root.appendChild(indent);
+        this.collapsedVersion = new CollapsedItemEntry(this);
+        this.root.appendChild(this.collapsedVersion.root);
+        this.expandedVersion = new ExpandedItemEntry(this);
+        this.root.appendChild(this.expandedVersion.root);
+        this.expandedVersion.root.classList.add(styles['hidden']);
 
-        collapsedRoot.addEventListener('click', (event: Event) => {
+        this.collapsedVersion.root.addEventListener('click', (event: Event) => {
             event.stopPropagation();
             this.collapsedVersion.commitChanges();
             this.collapsedVersion.root.classList.toggle(styles['hidden']);
             this.expandedVersion.root.classList.toggle(styles['hidden']);
             this.expandedVersion.refresh();
         });
-        expandedRoot.addEventListener('click', (event: Event) => {
+        this.expandedVersion.root.addEventListener('click', (event: Event) => {
             event.stopPropagation();
             this.expandedVersion.commitChanges();
             this.collapsedVersion.root.classList.toggle(styles['hidden']);
@@ -41,14 +38,14 @@ export class ItemEntry {
             this.collapsedVersion.refresh();
         });
         // Prevent event propagation to the parent.
-        root.addEventListener('click', (event) => {
+        this.root.addEventListener('click', (event) => {
             event.stopPropagation();
         });
     }
 }
 
 class CollapsedItemEntry {
-    public root: HTMLElement;
+    public readonly root: HTMLElement;
     public parent: ItemEntry;
 
     private nameElement: HTMLElement;
@@ -57,26 +54,26 @@ class CollapsedItemEntry {
     private boxCountElement: HTMLElement;
     private totalCountElement: HTMLElement;
 
-    constructor(parent: ItemEntry, root: HTMLElement) {
-        this.root = root;
+    constructor(parent: ItemEntry) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['collapsed-version']);
         this.parent = parent;
-        root.classList.add(styles['collapsed-version']);
         this.nameElement = document.createElement('div');
         this.nameElement.classList.add(styles['name']);
-        root.appendChild(this.nameElement);
+        this.root.appendChild(this.nameElement);
         this.borrowQuickCountElement = document.createElement('div');
         this.borrowQuickCountElement.classList.add(styles['borrow-quick-count']);
         this.borrowQuickCountElement.innerText = parent.item.borrowedCount.toString();
-        root.appendChild(this.borrowQuickCountElement);
+        this.root.appendChild(this.borrowQuickCountElement);
         this.shortNotesElement = document.createElement('div');
         this.shortNotesElement.classList.add(styles['short-notes']);
         this.root.appendChild(this.shortNotesElement);
         this.boxCountElement = document.createElement('div');
         this.boxCountElement.classList.add(styles['box-count']);
-        root.appendChild(this.boxCountElement);
+        this.root.appendChild(this.boxCountElement);
         this.totalCountElement = document.createElement('div');
         this.totalCountElement.classList.add(styles['total-count']);
-        root.appendChild(this.totalCountElement);
+        this.root.appendChild(this.totalCountElement);
 
         this.refresh();
     }
@@ -117,7 +114,7 @@ class CollapsedItemEntry {
 }
 
 class ExpandedItemEntry {
-    public root: HTMLElement;
+    public readonly root: HTMLElement;
     public parent: ItemEntry;
 
     private nameElement: HTMLElement;
@@ -128,17 +125,17 @@ class ExpandedItemEntry {
     private borrowedCounter: Counter;
     private editDialog: FormDialog<{name: string, notes: string, keywords: string}>;
 
-    constructor(parent: ItemEntry, root: HTMLElement) {
-        this.root = root;
+    constructor(parent: ItemEntry) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['expanded-version']);
         this.parent = parent;
-        root.classList.add(styles['expanded-version']);
         this.nameElement = document.createElement('div');
         this.nameElement.classList.add(styles['name']);
         this.nameElement.innerText = parent.item.name;
-        root.appendChild(this.nameElement);
+        this.root.appendChild(this.nameElement);
         const notesContainer = document.createElement('div');
         notesContainer.classList.add(styles['notes-container']);
-        root.appendChild(notesContainer);
+        this.root.appendChild(notesContainer);
         this.notesElement = document.createElement('div');
         this.notesElement.classList.add(styles['notes']);
         this.notesElement.innerText = parent.item.notes;
@@ -147,33 +144,32 @@ class ExpandedItemEntry {
         this.keywordsElement.classList.add(styles['keywords']);
         this.keywordsElement.innerText = parent.item.keywords.join(', ');
         notesContainer.appendChild(this.keywordsElement);
-        const boxCounterElement = document.createElement('div');
-        boxCounterElement.classList.add(styles['box-counter']);
-        root.appendChild(boxCounterElement);
-        this.boxCounter = new Counter(parent.item.boxCount, 'box', 'boxes', boxCounterElement);
+        
+        this.boxCounter = new Counter(parent.item.boxCount, 'box', 'boxes');
+        this.boxCounter.root.classList.add(styles['box-counter']);
+        this.root.appendChild(this.boxCounter.root);
         this.boxCounter.value = parent.item.boxCount;
-        const totalCounterElement = document.createElement('div');
-        totalCounterElement.classList.add(styles['total-counter']);
-        root.appendChild(totalCounterElement);
-        this.totalCounter = new Counter(parent.item.totalCount, 'item', 'items', totalCounterElement);
+
+        this.totalCounter = new Counter(parent.item.totalCount, 'item', 'items');
+        this.totalCounter.root.classList.add(styles['total-counter']);
+        this.root.appendChild(this.totalCounter.root);
         this.totalCounter.value = parent.item.totalCount;
-        const borrowedCounterElement = document.createElement('div');
-        borrowedCounterElement.classList.add(styles['borrowed-counter']);
-        root.appendChild(borrowedCounterElement);
-        this.borrowedCounter = new Counter(parent.item.borrowedCount, 'borrowed', 'borrowed', borrowedCounterElement);
-        this.borrowedCounter.value = parent.item.borrowedCount;
+
+        this.borrowedCounter = new Counter(parent.item.borrowedCount, 'borrowed', 'borrowed');
+        this.borrowedCounter.root.classList.add(styles['borrowed-counter']);
+        this.root.appendChild(this.borrowedCounter.root);
+
         const editButtonElement = document.createElement('button');
         editButtonElement.classList.add(styles['edit-button']);
         editButtonElement.innerText = 'Edit';
         editButtonElement.addEventListener('click', this.onEditButtonClick.bind(this));
-        root.appendChild(editButtonElement);
-        const editDialogRoot = document.createElement('div');
-        this.editDialog = new FormDialog<{name: string, notes: string, keywords: string}>(editDialogRoot, {
+        this.root.appendChild(editButtonElement);
+        this.editDialog = new FormDialog<{name: string, notes: string, keywords: string}>({
             name: { type: 'text', label: 'Name' },
             notes: { type: 'textarea', label: 'Notes' },
             keywords: { type: 'text', label: 'Keywords' },
         }, this.onDialogSave.bind(this));
-        root.appendChild(editDialogRoot);
+        this.root.appendChild(this.editDialog.root);
 
         this.boxCounter.onValueChange = this.onBoxCounterValueChange.bind(this);
         this.totalCounter.onValueChange = this.onTotalCounterValueChange.bind(this);

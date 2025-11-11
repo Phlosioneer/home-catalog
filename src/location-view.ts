@@ -26,14 +26,18 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('Location UUID not found');
     }
     const locationPromise = getLocation(locationUuid);
-    new NavigationBar(navigationBarElement, 'Location View');
-    new LocationDetails(locationDetailsElement, locationPromise);
-    new SearchBar(searchBarElement);
-    new SubLocationList(subLocationListElement, locationPromise.then(location => location.subLocations));
+    const navigationBar = new NavigationBar('Location View');
+    navigationBarElement.appendChild(navigationBar.root);
+    const locationDetails = new LocationDetails(locationPromise);
+    locationDetailsElement.appendChild(locationDetails.root);
+    const searchBar = new SearchBar();
+    searchBarElement.appendChild(searchBar.root);
+    const subLocationList = new SubLocationList(locationPromise.then(location => location.subLocations));
+    subLocationListElement.appendChild(subLocationList.root);
 });
 
 class LocationDetails {
-    private root: HTMLElement;
+    public readonly root: HTMLElement;
     private locationNameElement: HTMLElement;
     private locationClarifierElement: HTMLElement;
     private iconContainerElement: HTMLElement;
@@ -41,8 +45,9 @@ class LocationDetails {
     private showDiagramButtonElement: HTMLButtonElement;
     private diagramElement: HTMLImageElement;
 
-    constructor(root: HTMLElement, location: Promise<Location>) {
-        this.root = root;
+    constructor(location: Promise<Location>) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['location-details']);
         const container = document.createElement('div');
         this.iconContainerElement = document.createElement('div');
         this.iconContainerElement.classList.add(styles['icon-container']);
@@ -64,11 +69,11 @@ class LocationDetails {
         this.showDiagramButtonElement.innerText = 'Show Diagram';
         this.showDiagramButtonElement.addEventListener('click', this.onToggleDiagram.bind(this));
         container.appendChild(this.showDiagramButtonElement);
-        root.appendChild(container);
+        this.root.appendChild(container);
         this.diagramElement = document.createElement('img');
         this.diagramElement.classList.add(styles['diagram'], styles['hidden']);
         this.diagramElement.addEventListener('click', () => window.location.href = this.diagramElement.src);
-        root.appendChild(this.diagramElement);
+        this.root.appendChild(this.diagramElement);
 
         location.then(this.setLocation.bind(this));
     }
@@ -105,22 +110,22 @@ class LocationDetails {
 }
 
 class SubLocationList {
-    private root: HTMLElement;
+    public readonly root: HTMLElement;
     private entries: SubLocationEntry[];
     private loadingDiv: HTMLElement;
     private emptyDiv: HTMLElement;
 
-    constructor(root: HTMLElement, subLocations: Promise<SubLocation[]>) {
-        this.root = root;
+    constructor(subLocations: Promise<SubLocation[]>) {
+        this.root = document.createElement('div');
         this.entries = [];
         this.loadingDiv = document.createElement('div');
         this.loadingDiv.classList.add(styles['loading']);
         this.loadingDiv.innerHTML = 'Loading Sub Locations...';
-        root.appendChild(this.loadingDiv);
+        this.root.appendChild(this.loadingDiv);
         this.emptyDiv = document.createElement('div');
         this.emptyDiv.classList.add(styles['empty'], styles['hidden']);
         this.emptyDiv.innerHTML = 'No sub locations found';
-        root.appendChild(this.emptyDiv);
+        this.root.appendChild(this.emptyDiv);
         subLocations.then(this.setSubLocations.bind(this));
     }
 
@@ -134,11 +139,10 @@ class SubLocationList {
         this.entries.forEach(entry => {
             entry.root.remove();
         });
-        this.entries = subLocations.map(subLocation => {
-            const element = document.createElement('div');
-            this.root.appendChild(element);
-            return new SubLocationEntry(subLocation, element)
-        });
+        this.entries = subLocations.map(subLocation => new SubLocationEntry(subLocation));
+        for (const entry of this.entries) {
+            this.root.appendChild(entry.root);
+        }
     }
 }
 
@@ -153,10 +157,10 @@ class SubLocationEntry {
     private addButtonElement: HTMLButtonElement;
     private itemListElement: HTMLElement;
 
-    constructor(subLocation: SubLocation, root: HTMLElement) {
-        this.root = root;
+    constructor(subLocation: SubLocation) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['sub-location-entry']);
         this.subLocation = subLocation;
-        root.classList.add(styles['sub-location-entry']);
         const header = document.createElement('div');
         header.classList.add(styles['header']);
         this.nameElement = document.createElement('div');
@@ -179,22 +183,21 @@ class SubLocationEntry {
         this.addButtonElement.innerText = '+';
         this.addButtonElement.addEventListener('click', this.onAddButtonClick.bind(this));
         header.appendChild(this.addButtonElement);
-        root.appendChild(header);
+        this.root.appendChild(header);
         this.itemListElement = document.createElement('div');
         this.itemListElement.classList.add(styles['item-list']);
         this.emptyDiv = document.createElement('div');
         this.emptyDiv.classList.add(styles['empty'], styles['hidden']);
         this.emptyDiv.innerHTML = 'No items found';
         this.itemListElement.appendChild(this.emptyDiv);
-        root.appendChild(this.itemListElement);
+        this.root.appendChild(this.itemListElement);
         header.addEventListener('click', this.onToggleItemList.bind(this));
 
-        this.entries = Object.values(subLocation.items).map(item => {
-            const element = document.createElement('div');
-            this.itemListElement.appendChild(element);
-            return new ItemEntry(item, element);
-        });
+        this.entries = Object.values(subLocation.items).map(item => new ItemEntry(item));
         this.entries.sort((a, b) => a.item.name.localeCompare(b.item.name));
+        for (const entry of this.entries) {
+            this.itemListElement.appendChild(entry.root);
+        }
 
         if (this.entries.length > 0) {
             this.emptyDiv.classList.add(styles['hidden']);

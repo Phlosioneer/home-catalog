@@ -1,13 +1,13 @@
 import styles from './dialog.module.css';
 
 export class Dialog {
-    public root: HTMLElement;
-    public contentElement: HTMLDivElement;
+    public readonly root: HTMLElement;
+    public readonly contentElement: HTMLDivElement;
     private onDismissed: (() => void) | null;
 
-    constructor(root: HTMLElement, onDismissed: (() => void) | null = null) {
+    constructor(onDismissed: (() => void) | null = null) {
         this.onDismissed = onDismissed;
-        this.root = root;
+        this.root = document.createElement('div');
         this.root.classList.add(styles['dialog'], styles['hidden']);
         this.contentElement = document.createElement('div');
         this.contentElement.classList.add(styles['modal-content']);
@@ -43,11 +43,11 @@ export class FormDialog<T extends Record<string, string>> {
     private onSave: (values: T) => void;
     private formFields: {[key in keyof T]: HTMLInputElement | HTMLTextAreaElement};
     
-    constructor(root: HTMLElement, formFields: {[key in keyof T]: {type: "text" | "textarea", label: string}}, onSave: (values: T) => void) {
-        this.root = root;
+    constructor(formFields: {[key in keyof T]: {type: "text" | "textarea", label: string}}, onSave: (values: T) => void) {
         this.onSave = onSave;
-
-        this.parent = new Dialog(root, () => {});
+        
+        this.parent = new Dialog(() => {});
+        this.root = this.parent.root;
         this.modalContent = this.parent.contentElement;
         this.modalContent.classList.add(styles['form-dialog']);
 
@@ -88,13 +88,14 @@ export class FormDialog<T extends Record<string, string>> {
         buttonBar.appendChild(this.saveButton);
         this.modalContent.appendChild(buttonBar);
 
+        // TODO: This should be handled by the Dialog class.
         // Hide dialog when clicking outside modal content
-        root.addEventListener('click', (event) => {
+        this.root.addEventListener('click', (event) => {
             // Prevent event propagation to the parent unconditionally..
             event.stopPropagation();
 
             // Hide the dialog if the user clicks outside the modal content.
-            if (event.target === root) {
+            if (event.target === this.root) {
                 this.hide();
             }
         });

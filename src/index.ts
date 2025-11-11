@@ -18,11 +18,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!navigationBarElement) {
         throw new Error('Navigation bar element not found');
     }
-    new NavigationBar(navigationBarElement, 'Home');
-    new SearchBar(searchBarElement);
-    locationList = new LocationList(locationListElement, getLocations(), location => {
+    const navigationBar = new NavigationBar('Home');
+    navigationBarElement.appendChild(navigationBar.root);
+    const searchBar = new SearchBar();
+    searchBarElement.appendChild(searchBar.root);
+    locationList = new LocationList(getLocations(), location => {
         window.location.href = `/location-view.html?locationUuid=${location.locationUuid}`;
     });
+    locationListElement.appendChild(locationList.root);
 });
 
 

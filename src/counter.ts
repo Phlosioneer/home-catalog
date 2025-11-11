@@ -3,7 +3,7 @@ const COUNTER_UPDATE_DELAY = 3000;
 
 
 export class Counter {
-    public root: HTMLElement;
+    public readonly root: HTMLElement;
     public onValueChange: ((value: number) => void) | null;
 
     private minusButtonElement: HTMLButtonElement;
@@ -18,28 +18,28 @@ export class Counter {
     private singularName: string;
     private pluralName: string;
 
-    constructor(count: number, singularName: string, pluralName: string, root: HTMLElement) {
-        this.root = root;
+    constructor(count: number, singularName: string, pluralName: string) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['counter']);
         this.singularName = singularName;
         this.pluralName = pluralName;
         this.onValueChange = null;
         this.updateTimeout = undefined;
-        root.classList.add(styles['counter']);
         this.minusButtonElement = document.createElement('button');
         this.minusButtonElement.classList.add(styles['minus-button']);
         this.minusButtonElement.innerText = '-';
         this.minusButtonElement.addEventListener('click', this.onMinusButtonClick.bind(this));
-        root.appendChild(this.minusButtonElement);
+        this.root.appendChild(this.minusButtonElement);
         this.countElement = document.createElement('div');
         this.countElement.classList.add(styles['count']);
         this.countElement.innerText = `${count} ${count === 1 ? this.singularName : this.pluralName}`;
-        root.appendChild(this.countElement);
+        this.root.appendChild(this.countElement);
         this.plusButtonElement = document.createElement('button');
         this.plusButtonElement.classList.add(styles['plus-button']);
         this.plusButtonElement.innerText = '+';
         this.plusButtonElement.addEventListener('click', this.onPlusButtonClick.bind(this));
-        root.appendChild(this.plusButtonElement);
-        root.addEventListener('focusout', this.commitChanges.bind(this));
+        this.root.appendChild(this.plusButtonElement);
+        this.root.addEventListener('focusout', this.commitChanges.bind(this));
         this._minValue = 0;
         this._maxValue = Infinity;
         this._value = count;

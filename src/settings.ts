@@ -1,7 +1,7 @@
 import { LocationList } from './location-list';
 import { NavigationBar } from './navbar';
 import { getLocations, removeLocation } from './database';
-import { Dialog, FormDialog } from './dialog';
+import { FormDialog } from './dialog';
 import styles from './settings.module.css';
 
 let removeMode: null | 'removeActive' | 'removeInProgress' = null;
@@ -23,9 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!locationListElement) {
         throw new Error('Location list element not found');
     }
-    const navigationBar = new NavigationBar(navigationBarElement, 'Settings');
-    const messageBar = new MessageBar(messageBarElement, navigationBar);
-    const editingButtons = new EditingButtons(editingButtonsElement, () => {
+    const navigationBar = new NavigationBar('Settings');
+    navigationBarElement.appendChild(navigationBar.root);
+    const messageBar = new MessageBar(navigationBar);
+    messageBarElement.appendChild(messageBar.root);
+    const editingButtons = new EditingButtons(() => {
         if (removeMode === 'removeActive') {
             locationList.wobble = false;
             removeMode = null;
@@ -34,7 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
             locationList.wobble = true;
         }
     });
-    const locationList = new LocationList(locationListElement, getLocations(), async location => {
+    editingButtonsElement.appendChild(editingButtons.root);
+    const locationList = new LocationList(getLocations(), async location => {
         if (removeMode === 'removeActive') {
             removeMode = 'removeInProgress';
             // Stop the remove visual effect.
@@ -52,15 +55,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         removeMode = null;
     });
+    locationListElement.appendChild(locationList.root);
 });
 
 export class MessageBar {
-    private root: HTMLElement;
+    public readonly root: HTMLElement;
     private messageElement: HTMLElement;
     private messageTimeout: number | undefined;
-    constructor(root: HTMLElement, navigationBar: NavigationBar) {
+    constructor(navigationBar: NavigationBar) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['message-bar']);
         this.messageTimeout = undefined;
-        this.root = root;
         this.messageElement = document.createElement('div');
         this.messageElement.classList.add(styles.message);
         this.root.appendChild(this.messageElement);
@@ -87,13 +92,14 @@ export class MessageBar {
 }
 
 class EditingButtons {
-    private root: HTMLElement;
+    public readonly root: HTMLElement;
     private onRemoveButtonClick: () => void;
-    private addDialog: FormDialog<{name: string, clarifier: string, iconUrl: string, diagramUrl: string}>;
+    //TODO: private addDialog: FormDialog<{name: string, clarifier: string, iconUrl: string, diagramUrl: string}>;
 
-    constructor(root: HTMLElement, onRemoveButtonClick: () => void) {
+    constructor(onRemoveButtonClick: () => void) {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['editing-buttons']);
         this.onRemoveButtonClick = onRemoveButtonClick;
-        this.root = root;
         const addButton = document.createElement('button');
         addButton.classList.add(styles['add-button']);
         addButton.innerText = 'Add';

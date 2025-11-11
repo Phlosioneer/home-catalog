@@ -4,22 +4,23 @@ import styles from './search-bar.module.css';
 const SEARCH_DELAY = 500;
 
 export class SearchBar {
-    private root: HTMLElement;
+    public readonly root: HTMLElement;
     private input: HTMLInputElement;
     private clearButton: HTMLButtonElement;
     private searchTimeout: number | undefined;
 
-    constructor(root: HTMLElement) {
-        this.root = root;
+    constructor() {
+        this.root = document.createElement('div');
+        this.root.classList.add(styles['search-bar']);
         this.searchTimeout = undefined;
         this.input = document.createElement('input');
         this.input.type = 'text';
         this.input.placeholder = 'Search';
-        root.appendChild(this.input);
+        this.root.appendChild(this.input);
         this.clearButton = document.createElement('button');
         this.clearButton.classList.add(styles['clear-button']);
         this.clearButton.innerHTML = 'X';
-        root.appendChild(this.clearButton);
+        this.root.appendChild(this.clearButton);
         this.input.addEventListener('input', this.onInput.bind(this));
         this.clearButton.addEventListener('click', this.onClear.bind(this));
     }

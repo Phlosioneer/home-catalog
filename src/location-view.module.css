@@ -2,7 +2,7 @@
     display: none;
 }
 
-:global(#location-details) {
+.location-details {
     width: 100%;
     padding-bottom: 12px;
 
@@ -89,7 +89,7 @@
     }
 }
 
-:global(#sub-location-list) {
+.sub-location-list {
     width: 100%;
     display: flex;
     flex-direction: column;

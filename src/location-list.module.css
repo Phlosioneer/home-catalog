@@ -1,4 +1,4 @@
-:global(#location-list) {
+.location-list {
     .grid-container {
         display: grid;
         grid-template-columns: 1fr 1fr;
