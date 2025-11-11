@@ -1,74 +1,40 @@
 <script lang="ts">
-  const COUNTER_UPDATE_DELAY = 3000;
-
-  export let value: number;
-  export let singularName: string;
-  export let pluralName: string;
-  export let minValue = 0;
-  export let maxValue = Infinity;
-  export let onValueChange: ((value: number) => void) | null = null;
-
-  let updateTimeout: ReturnType<typeof setTimeout> | undefined;
-  let uncommittedChanges = false;
-
-  function update() {
-    // Update is handled reactively by Svelte
-  }
+  let { value, minValue = 0, maxValue = Infinity, singularName, pluralName, onValueChange, isUncommitted } = $props<{
+    value: number;
+    minValue?: number;
+    maxValue?: number;
+    singularName: string;
+    pluralName: string;
+    onValueChange: (value: number) => void;
+    isUncommitted: boolean;
+  }>();
 
   function onMinusButtonClick(event: MouseEvent) {
     event.stopPropagation();
     if (value > minValue) {
-      changeValue(-1);
+      onValueChange(value - 1);
     }
   }
 
   function onPlusButtonClick(event: MouseEvent) {
     event.stopPropagation();
     if (value < maxValue) {
-      changeValue(1);
+      onValueChange(value + 1);
     }
-  }
-
-  function changeValue(delta: number) {
-    value += delta;
-    if (onValueChange) {
-      clearTimeout(updateTimeout);
-      updateTimeout = setTimeout(handleDelayedUpdate, COUNTER_UPDATE_DELAY);
-      uncommittedChanges = true;
-    }
-  }
-
-  function handleDelayedUpdate() {
-    updateTimeout = undefined;
-    if (onValueChange) {
-      onValueChange(value);
-    }
-    uncommittedChanges = false;
-  }
-
-  export function commitChanges() {
-    if (updateTimeout !== undefined) {
-      clearTimeout(updateTimeout);
-      handleDelayedUpdate();
-    }
-  }
-
-  function handleFocusOut() {
-    commitChanges();
   }
 </script>
 
-<div class="counter" class:uncommitted-changes={uncommittedChanges} on:focusout={handleFocusOut}>
+<div class="counter" class:uncommitted-changes={isUncommitted}>
   <button 
     class="minus-button" 
     class:disabled={value <= minValue}
-    on:click={onMinusButtonClick}
+    onclick={onMinusButtonClick}
   >-</button>
   <div class="count">{value} {value === 1 ? singularName : pluralName}</div>
   <button 
     class="plus-button" 
     class:disabled={value >= maxValue}
-    on:click={onPlusButtonClick}
+    onclick={onPlusButtonClick}
   >+</button>
 </div>
 

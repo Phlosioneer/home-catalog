@@ -15,6 +15,11 @@
   function onToggleItemList() {
     expanded = !expanded;
   }
+
+  function onItemChange(item: any) {
+    // TODO: Implement this function
+    console.log("onItemChange", item);
+  }
 </script>
 
 <div class="sub-location-entry" class:expanded>
@@ -31,7 +36,7 @@
       <div class="empty">No items found</div>
     {:else}
       {#each items as item (item.itemUuid)}
-        <ItemEntry {item} />
+        <ItemEntry {item} {onItemChange} />
       {/each}
     {/if}
   </div>

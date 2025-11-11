@@ -1,16 +1,33 @@
 <script lang="ts">
   import type { Item } from "$lib/database.js";
-  import { updateItemBoxCount, updateItemTotalCount, updateItemBorrowedCount, updateItemNameNotesAndKeywords } from "$lib/database.js";
   import Counter from "./Counter.svelte";
   import FormDialog from "./FormDialog.svelte";
 
-  export let item: Item;
+  const UNCOMMITTED_DELAY = 3000;
 
-  let expanded = false;
-  let boxCounter: Counter;
-  let totalCounter: Counter;
-  let borrowedCounter: Counter;
+  // Note: If the item changes while there are uncommitted changes, we ignore the
+  // new item. The changes are more important.
+  let { item, onItemChange, expanded = false } = $props<{
+    item: Item;
+    onItemChange: (item: Item) => void;
+    expanded?: boolean;
+  }>();
+
   let editDialog: FormDialog;
+
+  let uncommittedTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
+  let boxCountUncommitted: number | null = $state(null);
+  let totalCountUncommitted: number | null = $state(null);
+  let borrowedCountUncommitted: number | null = $state(null);
+
+  let borrowedMaxValue = $derived(Math.max(
+    totalCountUncommitted ?? item.totalCount,
+    boxCountUncommitted ?? item.boxCount
+  ));
+
+  let shortNotes = $derived(item.notes.split("\n")[0].substring(0, 50));
+  let boxCountText = $derived(item.boxCount > 0 ? `${item.boxCount} ${item.boxCount === 1 ? "box" : "boxes"}` : "");
+  let totalCountText = $derived(`${item.totalCount} ${item.totalCount === 1 ? "item" : "items"}`);
 
   function toggleExpanded(event: MouseEvent) {
     event.stopPropagation();
@@ -20,28 +37,77 @@
     expanded = !expanded;
   }
 
-  function commitChanges() {
-    boxCounter?.commitChanges();
-    totalCounter?.commitChanges();
-    borrowedCounter?.commitChanges();
+  function deepArrayEquals(array1: string[], array2: string[]): boolean {
+    if (array1.length !== array2.length) {
+      return false;
+    }
+    for (let i = 0; i < array1.length; i++) {
+      if (array1[i] !== array2[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function commitChanges(name?: string, notes?: string, keywords?: string[]) {
+    clearTimeout(uncommittedTimeout);
+    uncommittedTimeout = undefined;
+    const newItem = { ...item };
+    let changes = false;
+    if (name !== undefined && name !== item.name) {
+      newItem.name = name;
+      changes = true;
+    }
+    if (notes !== undefined && notes !== item.notes) {
+      newItem.notes = notes;
+      changes = true;
+    }
+    if (keywords !== undefined && !deepArrayEquals(keywords, item.keywords)) {
+      newItem.keywords = keywords;
+      changes = true;
+    }
+    if (boxCountUncommitted !== null) {
+      newItem.boxCount = boxCountUncommitted;
+      boxCountUncommitted = null;
+      changes = true;
+    }
+    if (totalCountUncommitted !== null) {
+      newItem.totalCount = totalCountUncommitted;
+      totalCountUncommitted = null;
+      changes = true;
+    }
+    if (borrowedCountUncommitted !== null) {
+      newItem.borrowedCount = borrowedCountUncommitted;
+      borrowedCountUncommitted = null;
+      changes = true;
+    }
+    if (changes) {
+      onItemChange(newItem);
+    }
   }
 
   function onBoxCounterValueChange(value: number) {
-    item.boxCount = value;
-    updateItemBoxCount(item);
-    item = item; // Trigger reactivity
+    boxCountUncommitted = value;
+    clearTimeout(uncommittedTimeout);
+    uncommittedTimeout = setTimeout(() => {
+      commitChanges();
+    }, UNCOMMITTED_DELAY);
   }
 
   function onTotalCounterValueChange(value: number) {
-    item.totalCount = value;
-    updateItemTotalCount(item);
-    item = item; // Trigger reactivity
+    totalCountUncommitted = value;
+    clearTimeout(uncommittedTimeout);
+    uncommittedTimeout = setTimeout(() => {
+      commitChanges();
+    }, UNCOMMITTED_DELAY);
   }
 
   function onBorrowedCounterValueChange(value: number) {
-    item.borrowedCount = value;
-    updateItemBorrowedCount(item);
-    item = item; // Trigger reactivity
+    borrowedCountUncommitted = value;
+    clearTimeout(uncommittedTimeout);
+    uncommittedTimeout = setTimeout(() => {
+      commitChanges();
+    }, UNCOMMITTED_DELAY);
   }
 
   function onEditButtonClick(event: MouseEvent) {
@@ -53,25 +119,17 @@
     });
   }
 
+  //function onDialogSave(values: { name: string, notes: string, keywords: string }) {
   function onDialogSave(values: Record<string, string>) {
-    item.name = values.name;
-    item.notes = values.notes;
-    item.keywords = values.keywords.split(/[ \t,]+/).filter(k => k.length > 0);
-    updateItemNameNotesAndKeywords(item);
-    item = item; // Trigger reactivity
+    commitChanges(values.name, values.notes, values.keywords ? values.keywords.split(/[ \t,]+/).filter(k => k.length > 0) : undefined);
   }
-
-  $: shortNotes = item.notes.split("\n")[0].substring(0, 50);
-  $: boxCountText = item.boxCount > 0 ? `${item.boxCount} ${item.boxCount === 1 ? "box" : "boxes"}` : "";
-  $: totalCountText = `${item.totalCount} ${item.totalCount === 1 ? "item" : "items"}`;
-  $: borrowedMaxValue = Math.max(item.totalCount, item.boxCount);
 </script>
 
-<div class="item-entry" on:click={(e) => e.stopPropagation()}>
+<div class="item-entry" onclick={(e) => e.stopPropagation()} onfocusout={(e) => commitChanges()}>
   <div class="indent"></div>
   
   {#if !expanded}
-    <div class="collapsed-version" on:click={toggleExpanded}>
+    <div class="collapsed-version" onclick={toggleExpanded}>
       <div class="name">{item.name}</div>
       {#if item.borrowedCount > 0}
         <div class="borrow-quick-count">{item.borrowedCount}</div>
@@ -85,7 +143,7 @@
       {/if}
     </div>
   {:else}
-    <div class="expanded-version" on:click={toggleExpanded}>
+    <div class="expanded-version" onclick={toggleExpanded}>
       <div class="name">{item.name}</div>
       <div class="notes-container">
         <div class="notes">{item.notes}</div>
@@ -93,33 +151,33 @@
       </div>
       <div class="box-counter">
         <Counter 
-          bind:this={boxCounter}
-          bind:value={item.boxCount} 
           singularName="box" 
           pluralName="boxes"
           onValueChange={onBoxCounterValueChange}
+          value={boxCountUncommitted ?? item.boxCount}
+          isUncommitted={boxCountUncommitted !== null}
         />
       </div>
       <div class="total-counter">
         <Counter 
-          bind:this={totalCounter}
-          bind:value={item.totalCount} 
           singularName="item" 
           pluralName="items"
           onValueChange={onTotalCounterValueChange}
+          value={totalCountUncommitted ?? item.totalCount}
+          isUncommitted={totalCountUncommitted !== null}
         />
       </div>
       <div class="borrowed-counter">
         <Counter 
-          bind:this={borrowedCounter}
-          bind:value={item.borrowedCount} 
           singularName="borrowed" 
           pluralName="borrowed"
           maxValue={borrowedMaxValue}
           onValueChange={onBorrowedCounterValueChange}
+          value={borrowedCountUncommitted ?? item.borrowedCount}
+          isUncommitted={borrowedCountUncommitted !== null}
         />
       </div>
-      <button class="edit-button" on:click={onEditButtonClick}>Edit</button>
+      <button class="edit-button" onclick={onEditButtonClick}>Edit</button>
     </div>
   {/if}
 </div>
