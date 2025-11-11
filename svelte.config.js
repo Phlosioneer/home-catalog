@@ -12,7 +12,13 @@ const config = {
       precompress: false,
       strict: false
     })
-  }
+  },
+  
+  // Disable accessibility warnings. Reason: This is a site for me and me alone.
+  onwarn: (warning, handler) => {
+    if (warning.code.includes("a11y")) return;
+    handler(warning);
+  },
 };
 
 export default config;
