@@ -107,20 +107,21 @@
 }
 
 .sub-location-entry {
-    background-color: #fff;
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    padding: 16px;
     transition: box-shadow 0.2s ease;
-
-    &:hover {
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-    }
+    margin-bottom: 5px;
+    margin-top: 5px;
+    overflow-y: hidden;
+    background-color: #99b3d6;
 
     .header {
+        background-color: #d0def0;
+        border-radius: 12px;
         display: grid;
         grid-template-columns: 1fr auto auto;
         gap: 12px;
+        padding: 16px;
         cursor: pointer;
         user-select: none;
 
@@ -216,8 +217,5 @@
 
     .item-list {
         display: none;
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px solid #e0e0e0;
     }
 }

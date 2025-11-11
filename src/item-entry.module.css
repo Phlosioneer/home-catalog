@@ -1,10 +1,14 @@
 .item-entry {
     display: flex;
     flex-direction: row;
+    padding: 0 16px;
+    background-color: #99b3d6;
+    transition: background-color 0.2s ease;
 
-    .indent {
-        width: 50px;
+    &:hover {
+        background-color: #7f96b5;
     }
+
     .collapsed-version, 
     .expanded-version {
         flex: 1;
@@ -12,26 +16,13 @@
 }
 
 .collapsed-version {
-    display: grid;
-    grid-template-columns: auto auto 1fr auto auto;
-    grid-template-rows: auto auto 1fr auto;
+    display: flex;
+    flex-direction: row;
     gap: 8px;
     cursor: pointer;
     padding: 12px 0;
-    border-bottom: 1px solid #f0f0f0;
-    transition: background-color 0.2s ease;
-
-    &:last-child {
-        border-bottom: none;
-    }
-
-    &:hover {
-        background-color: #fafafa;
-    }
 
     .name {
-        grid-column: 1;
-        grid-row: 1;
         font-size: 1.2em;
         font-weight: 500;
         text-align: left;
@@ -39,8 +30,6 @@
     }
 
     .borrow-quick-count {
-        grid-column: 2;
-        grid-row: 1;
         text-align: left;
         font-size: 0.9em;
         color: #666;
@@ -50,22 +39,10 @@
         align-self: center;
     }
 
-    .notes-container {
-        grid-column: 1 / 4;
-        grid-row: 2 / 5;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
     .box-count {
-        grid-column: 4;
-        grid-row: 1;
     }
 
     .total-count {
-        grid-column: 5;
-        grid-row: 1;
     }
 
     .short-notes {
@@ -84,17 +61,6 @@
     gap: 8px;
     padding: 12px 0;
     cursor: pointer;
-    border-bottom: 1px solid #f0f0f0;
-    transition: background-color 0.2s ease;
-
-
-    &:last-child {
-    border-bottom: none;
-    }
-
-    &:hover {
-        background-color: #fafafa;
-    }
 
     .name {
         grid-column: 1;

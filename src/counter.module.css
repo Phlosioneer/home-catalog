@@ -51,6 +51,6 @@
     }
 
     &.uncommitted-changes .count {
-        color: #007bff;
+        color: #8c0f02;
     }
 }
