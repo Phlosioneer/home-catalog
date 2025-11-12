@@ -2,40 +2,27 @@
   import type { Location } from "$lib/database.js";
   import LocationButton from "./LocationButton.svelte";
 
-  export let locations: Location[] | Promise<Location[]>;
-  export let onLocationClick: (location: Location) => void;
-  export let wobble = false;
-
-  let entries: Location[] = [];
-  let loading = true;
-
-  $: if (locations instanceof Promise) {
-    locations.then((locs) => {
-      entries = locs;
-      loading = false;
-    });
-  } else {
-    entries = locations;
-    loading = false;
-  }
+  let { locationsPromise, onLocationClick, wobble = false }: {
+    locationsPromise: Promise<Location[]>,
+    onLocationClick: (location: Location) => void,
+    wobble?: boolean
+  } = $props();
 </script>
 
 <div class="location-list" class:wobble>
-  {#if loading}
+  {#await locationsPromise}
     <div class="loading">Loading Locations...</div>
-  {/if}
-  
-  {#if !loading && entries.length === 0}
-    <div class="empty">No locations found</div>
-  {/if}
-  
-  {#if !loading && entries.length > 0}
+  {:then locations}
     <div class="grid-container">
-      {#each entries as location (location.locationUuid)}
+      {#each locations as location (location.locationUuid)}
         <LocationButton {location} {onLocationClick} />
+      {:else}
+        <div class="empty">No locations found</div>
       {/each}
     </div>
-  {/if}
+  {:catch error}
+    <div class="error">Error loading locations: {error.message}</div>
+  {/await}
 </div>
 
 <style>

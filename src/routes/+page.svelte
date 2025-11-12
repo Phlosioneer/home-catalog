@@ -5,8 +5,6 @@
   import SearchBar from "$lib/components/SearchBar.svelte";
   import LocationList from "$lib/components/LocationList.svelte";
 
-  const locations = getLocations();
-
   function onLocationClick(location: any) {
     goto(`/location-view?locationUuid=${location.locationUuid}`);
   }
@@ -24,6 +22,6 @@
   <SearchBar />
 </div>
 <div id="location-list">
-  <LocationList {locations} {onLocationClick} />
+  <LocationList locationsPromise={getLocations()} {onLocationClick} />
 </div>
 
