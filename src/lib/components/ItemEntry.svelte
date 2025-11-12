@@ -7,11 +7,11 @@
 
   // Note: If the item changes while there are uncommitted changes, we ignore the
   // new item. The changes are more important.
-  let { item, onItemChange, expanded = false } = $props<{
+  let { item, onItemChange, expanded = false }: {
     item: Item;
     onItemChange: (item: Item) => void;
     expanded?: boolean;
-  }>();
+  } = $props();
 
   let editDialog: FormDialog;
 

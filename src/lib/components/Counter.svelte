@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { value, minValue = 0, maxValue = Infinity, singularName, pluralName, onValueChange, isUncommitted } = $props<{
+  let { value, minValue = 0, maxValue = Infinity, singularName, pluralName, onValueChange, isUncommitted }: {
     value: number;
     minValue?: number;
     maxValue?: number;
@@ -7,7 +7,7 @@
     pluralName: string;
     onValueChange: (value: number) => void;
     isUncommitted: boolean;
-  }>();
+  } = $props();
 
   function onMinusButtonClick(event: MouseEvent) {
     event.stopPropagation();
