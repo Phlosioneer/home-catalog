@@ -4,23 +4,29 @@
   import MessageBar from "$lib/components/MessageBar.svelte";
   import LocationList from "$lib/components/LocationList.svelte";
 
-  let navigationBar: NavigationBar;
-  let messageBar: MessageBar;
-  let wobble = false;
-  let removeMode: null | "removeActive" | "removeInProgress" = null;
-  let locations = getLocations();
+  let removeMode: null | "removeActive" | "removeInProgress" = $state(null);
+  let locationsPromise = $state(getLocations());
+
+  let currentMessage: string | null = $state(null);
+  let currentMessageDuration: number | null = $state(null);
+
+  function showMessage(message: string, duration: number | null = null) {
+    currentMessage = message;
+    currentMessageDuration = duration;
+  }
 
   async function onLocationClick(location: any) {
     if (removeMode === "removeActive") {
       removeMode = "removeInProgress";
-      wobble = false;
 
-      messageBar.show("Removing location...");
+      showMessage("Removing location...");
       await removeLocation(location);
-      messageBar.show("Location removed successfully. Reloading locations...");
-      locations = getLocations();
-      messageBar.show("Locations reloaded!", 2000);
-      removeMode = null;
+      showMessage("Location removed successfully. Reloading locations...");
+      locationsPromise = getLocations();
+      locationsPromise.then(() => {
+        showMessage("Locations reloaded!", 2000);
+        removeMode = null;
+      });
     } else {
       window.location.href = `/location-editor?locationUuid=${location.locationUuid}`;
     }
@@ -29,11 +35,9 @@
 
   function onRemoveButtonClick() {
     if (removeMode === "removeActive") {
-      wobble = false;
       removeMode = null;
     } else if (removeMode === null) {
       removeMode = "removeActive";
-      wobble = true;
     }
   }
 
@@ -48,19 +52,19 @@
 </svelte:head>
 
 <div id="navigation-bar">
-  <NavigationBar bind:this={navigationBar} currentPage="Settings" />
+  <NavigationBar currentPage="Settings" />
 </div>
 <div id="message-bar">
-  <MessageBar bind:this={messageBar} {navigationBar} />
+  <MessageBar currentMessage={currentMessage} currentMessageDuration={currentMessageDuration} />
 </div>
 <div id="editing-buttons">
   <div class="editing-buttons">
-    <button class="add-button" on:click={onAddButtonClick}>Add</button>
-    <button class="remove-button" on:click={onRemoveButtonClick}>Remove</button>
+    <button class="add-button" onclick={onAddButtonClick}>Add</button>
+    <button class="remove-button" onclick={onRemoveButtonClick}>Remove</button>
   </div>
 </div>
 <div id="location-list">
-  <LocationList {locations} {onLocationClick} {wobble} />
+  <LocationList locationsPromise={locationsPromise} {onLocationClick} wobble={removeMode === "removeActive"} />
 </div>
 
 <style>

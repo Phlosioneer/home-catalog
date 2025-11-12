@@ -1,5 +1,8 @@
 * {
   box-sizing: border-box;
+
+  /* Used by the MessageBar component to position itself correctly below the navigation bar. */
+  --navigation-bar-height: 50px;
 }
 
 body {

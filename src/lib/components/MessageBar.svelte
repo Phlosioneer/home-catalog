@@ -1,41 +1,29 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import type NavigationBar from "./NavigationBar.svelte";
 
-  export let navigationBar: NavigationBar | null = null;
+  let { currentMessage = null, currentMessageDuration = null }: {
+    currentMessage?: string | null;
+    currentMessageDuration?: number | null;
+  } = $props();
 
-  let visible = false;
-  let message = "";
+  // Not part of $state. It's set by the $effect, and effects can't modify $state.
   let messageTimeout: ReturnType<typeof setTimeout> | undefined;
-  let topPosition = "0px";
-
-  onMount(() => {
-    if (navigationBar) {
-      topPosition = `${navigationBar.getBarHeight()}px`;
+  // This effect ONLY has to manage the timeout. It doesn't need to manage the visibility.
+  $effect(() => {
+    clearTimeout(messageTimeout);
+    if (currentMessage && currentMessageDuration !== null) {
+      messageTimeout = setTimeout(handleMessageTimeout, currentMessageDuration);
     }
   });
 
-  export function show(msg: string, timeout: number | null = null) {
-    clearTimeout(messageTimeout);
-    messageTimeout = undefined;
-    if (timeout !== null) {
-      messageTimeout = setTimeout(() => {
-        visible = false;
-      }, timeout);
-    }
-    visible = true;
-    message = msg;
-  }
+  const handleMessageTimeout = () => {
+    currentMessage = null;
+    currentMessageDuration = null;
+  };
 
-  export function hide() {
-    clearTimeout(messageTimeout);
-    messageTimeout = undefined;
-    visible = false;
-  }
 </script>
 
-<div class="message-bar" class:visible style="top: {topPosition}">
-  <div class="message">{message}</div>
+<div class="message-bar" class:visible={currentMessage !== null}>
+  <div class="message">{currentMessage}</div>
 </div>
 
 <style>
@@ -44,6 +32,7 @@
     bottom: 0;
     left: 0;
     right: 0;
+    top: var(--navigation-bar-height);
     height: 50px;
     transform: translateY(-100%);
     transition: transform 0.3s ease;

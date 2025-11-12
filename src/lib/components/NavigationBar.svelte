@@ -1,28 +1,25 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
 
-  export let currentPage: string;
+  let { currentPage }: {
+    currentPage: string;
+  } = $props();
 
-  let barElement: HTMLDivElement;
-
-  export function getBarHeight(): number {
-    return barElement?.clientHeight ?? 0;
-  }
 </script>
 
 <div class="navigation-bar">
-  <div class="bar" bind:this={barElement}>
-    <button class="home-button" on:click={() => goto("/")}>Home</button>
+  <div class="bar">
+    <button class="home-button" onclick={() => goto("/")}>Home</button>
     <span class="spacer"></span>
     <span class="title">{currentPage}</span>
     <span class="spacer"></span>
-    <button class="settings-button" on:click={() => goto("/settings")}>Settings</button>
+    <button class="settings-button" onclick={() => goto("/settings")}>Settings</button>
   </div>
 </div>
 
 <style>
 .navigation-bar {
-    height: 50px;
+    height: var(--navigation-bar-height);
     width: 100%;
 }
 
@@ -37,6 +34,7 @@
     align-items: center;
     background-color: #f0f0f0;
     z-index: 1000;
+    height: var(--navigation-bar-height);
 }
 
 button {
@@ -49,6 +47,7 @@ button {
     color: #333;
     cursor: pointer;
     font-size: 1.2em;
+    height: 100%;
 }
 
 button:hover {
