@@ -1,3 +1,4 @@
+<svelte:options runes={true}/>
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { getLocations } from "$lib/database.js";
@@ -15,13 +16,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </svelte:head>
 
-<div id="navigation-bar">
-  <NavigationBar currentPage="Home" />
-</div>
-<div id="search-bar">
-  <SearchBar />
-</div>
-<div id="location-list">
-  <LocationList locationsPromise={getLocations()} {onLocationClick} />
-</div>
+<NavigationBar currentPage="Home" />
+<SearchBar />
+<LocationList locationsPromise={getLocations()} {onLocationClick} />
 
