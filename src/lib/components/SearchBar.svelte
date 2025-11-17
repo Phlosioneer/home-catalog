@@ -4,10 +4,27 @@
   // In milliseconds.
   const DEFAULT_SEARCH_DELAY = 500;
 
-  let { value = $bindable(""), valueUpdateDelay = DEFAULT_SEARCH_DELAY }: {
-    value?: string;
+  // Using a class to avoid the implicit deep reactive behavior of objects.
+  // To minimize reactivity mistakes, the whole class is deeply read-only.
+  class SearchTerms {
+    public readonly terms: ReadonlyArray<Readonly<{ negated: boolean, term: string }>>;
+
+    constructor(value: string) {
+      this.terms = value.split(",")
+        .map(term => term.trim())
+        .map(term => term.startsWith("-") ? { negated: true, term: term.substring(1).trim() } : { negated: false, term })
+        .filter(term => term.term.length > 0)
+        .map(term => Object.freeze(term));
+      this.terms = Object.freeze(this.terms);
+    }
+  }
+
+  let { value = $bindable(new SearchTerms("")), valueUpdateDelay = DEFAULT_SEARCH_DELAY }: {
+    value?: SearchTerms;
     valueUpdateDelay?: number;
   } = $props();
+
+  $inspect(value);
 
   let rawValue = $state("");
 
@@ -36,14 +53,14 @@
       // calling the returned cleanup function.
 
       // Immediately update the output value.
-      value = "";
+      value = new SearchTerms("");
       clearPressed = false;
       return;
     }
     
     searchTimeout = setTimeout(() => {
       searchTimeout = undefined;
-      value = _rawValue;
+      value = new SearchTerms(_rawValue);
     }, delay);
 
     // Before the next effect runs, clear the timeout of the previous effect.
@@ -66,7 +83,7 @@
     searchTimeout = undefined;
 
     // Update the output value.
-    value = rawValue;
+    value = new SearchTerms(rawValue);
 
     // This shouldn't matter, but we set it to maintain the invariant.
     clearPressed = false;
