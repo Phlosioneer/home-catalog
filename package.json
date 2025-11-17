@@ -15,5 +15,8 @@
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.48.4"
+  },
+  "dependencies": {
+    "amplify-adapter": "^1.2.3"
   }
 }
