@@ -1,16 +1,19 @@
 <script lang="ts">
   import type { Location } from "$lib/database.js";
 
-  export let location: Location;
-  export let onLocationClick: (location: Location) => void;
+  let { location, onLocationClick }: {
+    location: Location;
+    onLocationClick: (location: Location) => void;
+  } = $props();
+
 </script>
 
 <div 
   class="location-button" 
   role="button" 
   tabindex="0"
-  on:click={() => onLocationClick(location)}
-  on:keydown={(e) => e.key === "Enter" && onLocationClick(location)}
+  onclick={() => onLocationClick(location)}
+  onkeydown={e => e.key === "Enter" && onLocationClick(location)}
 >
   <div class="location-button-name">{location.name}</div>
   <div class="location-button-clarifier">{location.clarifier ?? ""}</div>
@@ -19,7 +22,7 @@
 <style>
 .location-button {
     margin: 5% 10%;
-    padding: 10%;
+    padding: 10% 0;
     font-size: 1.4em;
     text-align: center;
     border: 1px solid #ccc;
