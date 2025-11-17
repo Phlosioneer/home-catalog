@@ -1,28 +1,81 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+
   // In milliseconds.
-  const SEARCH_DELAY = 500;
+  const DEFAULT_SEARCH_DELAY = 500;
 
-  let inputValue = "";
-  let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+  let { value = $bindable(""), valueUpdateDelay = DEFAULT_SEARCH_DELAY }: {
+    value?: string;
+    valueUpdateDelay?: number;
+  } = $props();
 
-  function onInput() {
-    clearTimeout(searchTimeout);
+  let rawValue = $state("");
+
+  // Not part of reactive state. Anything that cares about this will see the rawValue
+  // change to "".
+  // INVARIANT: If true, then searchTimeout is defined OR the $effect is scheduled to run.
+  let clearPressed = false;
+
+  // Not part of reactive state.
+  let searchTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
+  
+  $effect(() => {
+    // Don't track the valueUpdateDelay dependency, it's not really reactive
+    // despite being a $prop.
+    const delay = untrack(() => valueUpdateDelay);
+
+    // Read the raw value outside the timeout to register it as a dependency.
+    // It won't change between the read and the timeout, or else the effect
+    // would be re-run, so we can cache it in a local variable. We also need
+    // to do this before the first possible return to ensure that the effect
+    // remains subscribed to rawValue.
+    let _rawValue = rawValue;
+
+    if (clearPressed || delay === 0) {
+      // If there was a pending searchTimeout, it's already been cleared by $effect
+      // calling the returned cleanup function.
+
+      // Immediately update the output value.
+      value = "";
+      clearPressed = false;
+      return;
+    }
+    
     searchTimeout = setTimeout(() => {
-      console.log("search bar input", inputValue);
       searchTimeout = undefined;
-    }, SEARCH_DELAY);
-  }
+      value = _rawValue;
+    }, delay);
+
+    // Before the next effect runs, clear the timeout of the previous effect.
+    return () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = undefined;
+    };
+  });
 
   function onClear() {
-    inputValue = "";
+    clearPressed = true;
+    rawValue = "";
+    // The main $effect will handle all other side effects, in response to the
+    // rawValue change.
+  }
+
+  function handleFocusOut() {
+    // Cancel any pending effect.
     clearTimeout(searchTimeout);
     searchTimeout = undefined;
+
+    // Update the output value.
+    value = rawValue;
+
+    // This shouldn't matter, but we set it to maintain the invariant.
+    clearPressed = false;
   }
 </script>
 
-<div class="search-bar">
-  <input type="text" placeholder="Search" bind:value={inputValue} on:input={onInput} />
-  <button class="clear-button" on:click={onClear}>X</button>
+<div class="search-bar" onfocusout={handleFocusOut}>
+  <input type="search" placeholder="Search" bind:value={rawValue}/>
+  <button class="clear-button" onclick={onClear}>X</button>
 </div>
 
 <style>
