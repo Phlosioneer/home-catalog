@@ -1,0 +1,22 @@
+<svelte:options runes={true}/>
+<script lang="ts">
+  import { goto } from "$app/navigation";
+  import { getLocations } from "$lib/database.js";
+  import NavigationBar from "$lib/components/NavigationBar.svelte";
+  import SearchBar from "$lib/components/SearchBar.svelte";
+  import LocationList from "$lib/components/LocationList.svelte";
+
+  function onLocationClick(location: any) {
+    goto(`/location-view?locationUuid=${location.locationUuid}`);
+  }
+</script>
+
+<svelte:head>
+  <title>Home Catalog</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</svelte:head>
+
+<NavigationBar currentPage="Home" />
+<SearchBar />
+<LocationList locationsPromise={getLocations()} {onLocationClick} />
+

@@ -143,3 +143,11 @@ export async function removeLocation(location: Location) {
     fakeLocations = fakeLocations.filter(l => l.locationUuid !== location.locationUuid);
 }
 
+export async function login(password: string): Promise<boolean> {
+    // Fake a delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    // Mock password check
+    return password === "pass";
+}
+

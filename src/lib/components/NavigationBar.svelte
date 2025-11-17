@@ -9,7 +9,7 @@
 
 <div class="navigation-bar">
   <div class="bar">
-    <button class="home-button" onclick={() => goto("/")}>Home</button>
+    <button class="home-button" onclick={() => goto("/home")}>Home</button>
     <span class="spacer"></span>
     <span class="title">{currentPage}</span>
     <span class="spacer"></span>
