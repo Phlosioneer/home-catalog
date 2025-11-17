@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Location } from "$lib/database.js";
 
-  export let location: Location;
-
-  let showDiagram = false;
+  let { location, showDiagram = $bindable(false) }: {
+    location: Location,
+    showDiagram?: boolean
+  } = $props();
 
   function onToggleDiagram() {
     showDiagram = !showDiagram;
@@ -20,7 +21,7 @@
     <div class="location-name">{location.name}</div>
     <div class="location-clarifier">{location.clarifier ?? ""}</div>
     {#if location.diagramUrl}
-      <button type="button" class="show-diagram-button" on:click={onToggleDiagram}>
+      <button type="button" class="show-diagram-button" onclick={onToggleDiagram}>
         {showDiagram ? "Hide Diagram" : "Show Diagram"}
       </button>
     {/if}
@@ -30,7 +31,7 @@
       src={location.diagramUrl} 
       alt="Location Diagram" 
       class="diagram"
-      on:click={() => window.location.href = location.diagramUrl || ""}
+      onclick={() => window.location.href = location.diagramUrl || ""}
     />
   {/if}
 </div>
