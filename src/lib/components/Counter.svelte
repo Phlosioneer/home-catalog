@@ -1,12 +1,11 @@
 <script lang="ts">
-  let { value, minValue = 0, maxValue = Infinity, singularName, pluralName, onValueChange, isUncommitted }: {
+  let { value, minValue = 0, maxValue = Infinity, singularName, pluralName, onValueChange }: {
     value: number;
     minValue?: number;
     maxValue?: number;
     singularName: string;
     pluralName: string;
     onValueChange: (value: number) => void;
-    isUncommitted: boolean;
   } = $props();
 
   function onMinusButtonClick(event: MouseEvent) {
@@ -24,7 +23,7 @@
   }
 </script>
 
-<div class="counter" class:uncommitted-changes={isUncommitted}>
+<div class="counter">
   <button 
     class="minus-button" 
     class:disabled={value <= minValue}
@@ -39,6 +38,10 @@
 </div>
 
 <style>
+:global(body) {
+  --counter-text-color: #555;
+}
+
 .counter {
     display: flex;
     flex-direction: row;
@@ -89,13 +92,10 @@
     justify-content: center;
     font-size: 1em;
     font-weight: 500;
-    color: #555;
+    color: var(--counter-text-color);
     padding: 0 8px;
     white-space: nowrap;
 }
 
-.uncommitted-changes .count {
-    color: #8c0f02;
-}
 </style>
 

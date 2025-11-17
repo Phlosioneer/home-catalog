@@ -20,7 +20,12 @@ export type SubLocation = {
 };
 
 export type Item = {
+    // Unique key
     itemUuid: string;
+
+    locationUuid: string;
+    subLocationName: string;
+
     name: string;
     notes: string;
     keywords: string[];
@@ -34,6 +39,8 @@ let fakeLocations: Location[] =  [
         { name: "A0", neighbors: ["B0"], items: {
             "item-01": {
                 itemUuid: "item-01",
+                locationUuid: "lr-01",
+                subLocationName: "A0",
                 name: "Matches",
                 notes: "A pack of matches",
                 keywords: ["keyword1", "keyword2"],
@@ -43,6 +50,8 @@ let fakeLocations: Location[] =  [
             },
             "item-02": {
                 itemUuid: "item-02",
+                locationUuid: "lr-01",
+                subLocationName: "A0",
                 name: "Lightbulbs",
                 notes: "Boxes of lightbulbs",
                 keywords: ["keyword3", "keyword4"],
@@ -52,6 +61,8 @@ let fakeLocations: Location[] =  [
             },
             "item-03": {
                 itemUuid: "item-03",
+                locationUuid: "lr-01",
+                subLocationName: "A0",
                 name: "Flashlight",
                 notes: "A flashlight",
                 keywords: ["keyword5", "keyword6"],
@@ -84,11 +95,17 @@ let fakeLocations: Location[] =  [
 ];
 
 export async function getLocations(): Promise<Location[]> {
+    // Fake a delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
     // TODO: Implement this function
     return fakeLocations.slice();
 }
 
 export async function getLocation(locationUuid: string): Promise<Location> {
+    // Fake a delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
     // TODO: Implement this function
     return getLocations().then(locations => {
         const location = locations.find(location => location.locationUuid === locationUuid);
@@ -99,24 +116,25 @@ export async function getLocation(locationUuid: string): Promise<Location> {
     });
 }
 
-export async function updateItemBoxCount(item: Item) {
-    // TODO: Implement this function
-    console.log("updating item count for item", item.itemUuid);
-}
+export async function updateItem(item: Item) {
+    // Fake a delay
+    await new Promise(resolve => setTimeout(resolve, 5000));
 
-export async function updateItemTotalCount(item: Item) {
-    // TODO: Implement this function
-    console.log("updating item total count for item", item.itemUuid);
-}
 
-export async function updateItemBorrowedCount(item: Item) {
-    // TODO: Implement this function
-    console.log("updating item borrowed count for item", item.itemUuid);
-}
+    const location = fakeLocations.find(l => l.locationUuid === item.locationUuid);
+    if (!location) {
+        throw new Error("Location not found");
+    }
+    const subLocation = location.subLocations.find(s => s.name === item.subLocationName);
+    if (!subLocation) {
+        throw new Error("Sub location not found");
+    }
+    if (!(item.itemUuid in subLocation.items)) {
+        throw new Error("Item not found");
+    }
+    subLocation.items[item.itemUuid] = item;
 
-export async function updateItemNameNotesAndKeywords(item: Item) {
-    // TODO: Implement this function
-    console.log("updating item name, notes, and keywords for item", item.itemUuid);
+    console.log("updated item", item);
 }
 
 export async function removeLocation(location: Location) {

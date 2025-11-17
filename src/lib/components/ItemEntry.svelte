@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Item } from "$lib/database.js";
   import Counter from "./Counter.svelte";
-  import FormDialog from "./FormDialog.svelte";
+  import EditItemDialog from "./dialogs/EditItemDialog.svelte";
 
   const UNCOMMITTED_DELAY = 3000;
 
@@ -9,11 +9,11 @@
   // new item. The changes are more important.
   let { item, onItemChange, expanded = false }: {
     item: Item;
-    onItemChange: (item: Item) => void;
+    onItemChange: (item: Item, onCompleteOrError: () => void) => void;
     expanded?: boolean;
   } = $props();
 
-  let editDialog: FormDialog;
+  let editDialogVisible = $state(false);
 
   let uncommittedTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
   let boxCountUncommitted: number | null = $state(null);
@@ -28,6 +28,7 @@
   let shortNotes = $derived(item.notes.split("\n")[0].substring(0, 50));
   let boxCountText = $derived(item.boxCount > 0 ? `${item.boxCount} ${item.boxCount === 1 ? "box" : "boxes"}` : "");
   let totalCountText = $derived(`${item.totalCount} ${item.totalCount === 1 ? "item" : "items"}`);
+  let changedFields = $state(Object.freeze(new Set<keyof Item>()));
 
   function toggleExpanded(event: MouseEvent) {
     event.stopPropagation();
@@ -53,36 +54,43 @@
     clearTimeout(uncommittedTimeout);
     uncommittedTimeout = undefined;
     const newItem = { ...item };
-    let changes = false;
+    const newChangedFields = new Set<keyof Item>();
     if (name !== undefined && name !== item.name) {
       newItem.name = name;
-      changes = true;
+      newChangedFields.add("name");
     }
     if (notes !== undefined && notes !== item.notes) {
       newItem.notes = notes;
-      changes = true;
+      newChangedFields.add("notes");
     }
     if (keywords !== undefined && !deepArrayEquals(keywords, item.keywords)) {
       newItem.keywords = keywords;
-      changes = true;
+      newChangedFields.add("keywords");
     }
     if (boxCountUncommitted !== null) {
       newItem.boxCount = boxCountUncommitted;
       boxCountUncommitted = null;
-      changes = true;
+      newChangedFields.add("boxCount");
     }
     if (totalCountUncommitted !== null) {
       newItem.totalCount = totalCountUncommitted;
       totalCountUncommitted = null;
-      changes = true;
+      newChangedFields.add("totalCount");
     }
     if (borrowedCountUncommitted !== null) {
       newItem.borrowedCount = borrowedCountUncommitted;
       borrowedCountUncommitted = null;
-      changes = true;
+      newChangedFields.add("borrowedCount");
     }
-    if (changes) {
-      onItemChange(newItem);
+    if (newChangedFields.size > 0) {
+      changedFields = Object.freeze(changedFields.union(newChangedFields));
+      onItemChange(newItem, () => {
+        changedFields = Object.freeze(new Set<keyof Item>());
+      });
+
+      // Update the UI to reflect the changes. This doesn't change the parent's
+      // state, nor does it change the original Item object.
+      item = newItem;
     }
   }
 
@@ -112,16 +120,12 @@
 
   function onEditButtonClick(event: MouseEvent) {
     event.stopPropagation();
-    editDialog.show({
-      name: item.name,
-      notes: item.notes,
-      keywords: item.keywords.join(" ")
-    });
+    editDialogVisible = true;
   }
 
   //function onDialogSave(values: { name: string, notes: string, keywords: string }) {
-  function onDialogSave(values: Record<string, string>) {
-    commitChanges(values.name, values.notes, values.keywords ? values.keywords.split(/[ \t,]+/).filter(k => k.length > 0) : undefined);
+  function onDialogSave(name: string, notes: string, keywords: string[], rawValues: Record<string, string>) {
+    commitChanges(name, notes, keywords);
   }
 </script>
 
@@ -130,51 +134,70 @@
   
   {#if !expanded}
     <div class="collapsed-version" onclick={toggleExpanded}>
-      <div class="name">{item.name}</div>
-      {#if item.borrowedCount > 0}
-        <div class="borrow-quick-count">{item.borrowedCount}</div>
+      <div class="name" class:pending-changes={changedFields.has("name")}>
+        {item.name}
+      </div>
+      {#if (borrowedCountUncommitted ?? item.borrowedCount) > 0}
+        <div class="borrow-quick-count" class:pending-changes={changedFields.has("borrowedCount")}>
+          {(borrowedCountUncommitted ?? item.borrowedCount)}
+        </div>
       {/if}
-      <div class="short-notes">{shortNotes}</div>
-      {#if boxCountText}
-        <div class="box-count">{boxCountText}</div>
+      <div class="short-notes" class:pending-changes={changedFields.has("notes")}>
+        {shortNotes}
+      </div>
+      {#if (boxCountUncommitted ?? item.boxCount) > 0}
+        <div class="box-count" class:pending-changes={changedFields.has("boxCount")}>
+          {(boxCountUncommitted ?? item.boxCount)} {(boxCountUncommitted ?? item.boxCount) === 1 ? "box" : "boxes"}
+        </div>
       {/if}
-      {#if item.totalCount > 0 || item.boxCount === 0}
-        <div class="total-count">{totalCountText}</div>
+      {#if (totalCountUncommitted ?? item.totalCount) > 0 || (boxCountUncommitted ?? item.boxCount) === 0}
+        <div class="total-count" class:pending-changes={changedFields.has("totalCount")}>
+          {(totalCountUncommitted ?? item.totalCount)} {(totalCountUncommitted ?? item.totalCount) === 1 ? "item" : "items"}
+        </div>
       {/if}
     </div>
   {:else}
     <div class="expanded-version" onclick={toggleExpanded}>
-      <div class="name">{item.name}</div>
-      <div class="notes-container">
-        <div class="notes">{item.notes}</div>
-        <div class="keywords">{item.keywords.join(", ")}</div>
+      <div class="name" class:pending-changes={changedFields.has("name")}>
+        {item.name}
       </div>
-      <div class="box-counter">
+      <div class="notes-container">
+        <div class="notes" class:pending-changes={changedFields.has("notes")}>
+          {item.notes}
+        </div>
+        <div class="keywords" class:pending-changes={changedFields.has("keywords")}>
+          {item.keywords.join(", ")}
+        </div>
+      </div>
+      <div class="box-counter"
+          class:uncommitted-changes={boxCountUncommitted !== null}
+          class:pending-changes={changedFields.has("boxCount")}>
         <Counter 
           singularName="box" 
           pluralName="boxes"
           onValueChange={onBoxCounterValueChange}
           value={boxCountUncommitted ?? item.boxCount}
-          isUncommitted={boxCountUncommitted !== null}
         />
       </div>
-      <div class="total-counter">
+      <div class="total-counter"
+          class:uncommitted-changes={totalCountUncommitted !== null}
+          class:pending-changes={changedFields.has("totalCount")}>
         <Counter 
           singularName="item" 
           pluralName="items"
           onValueChange={onTotalCounterValueChange}
           value={totalCountUncommitted ?? item.totalCount}
-          isUncommitted={totalCountUncommitted !== null}
         />
       </div>
-      <div class="borrowed-counter">
+      <div class="borrowed-counter"
+          class:uncommitted-changes={borrowedCountUncommitted !== null}
+          class:pending-changes={changedFields.has("borrowedCount")}>
         <Counter 
           singularName="borrowed" 
           pluralName="borrowed"
           maxValue={borrowedMaxValue}
           onValueChange={onBorrowedCounterValueChange}
           value={borrowedCountUncommitted ?? item.borrowedCount}
-          isUncommitted={borrowedCountUncommitted !== null}
         />
       </div>
       <button class="edit-button" onclick={onEditButtonClick}>Edit</button>
@@ -182,15 +205,11 @@
   {/if}
 </div>
 
-<FormDialog 
-  bind:this={editDialog}
-  formFields={{
-    name: { type: "text", label: "Name" },
-    notes: { type: "textarea", label: "Notes" },
-    keywords: { type: "text", label: "Keywords" }
-  }}
+<EditItemDialog 
+  item={item}
   onSave={onDialogSave}
-/>
+  visible={editDialogVisible}
+></EditItemDialog>
 
 <style>
 .item-entry {
@@ -321,5 +340,28 @@
 .edit-button:hover {
     background-color: #218838;
 }
+
+.uncommitted-changes {
+  /* For counter components */
+  --counter-text-color: #8c0f02;
+}
+
+.collapsed-version .uncommitted-changes,
+.expanded-version .uncommitted-changes {
+  /* For everything else */
+  color: #8c0f02;
+}
+
+.pending-changes {
+  /* For counter components */
+  --counter-text-color: #ffd700;
+}
+
+.collapsed-version .pending-changes,
+.expanded-version .pending-changes {
+  /* For everything else */
+  color: #ffd700;
+}
+
 </style>
 

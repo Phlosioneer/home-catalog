@@ -1,19 +1,16 @@
 <script lang="ts">
-  export let visible = false;
-  export let onDismissed: (() => void) | null = null;
-
-  export function show() {
-    visible = true;
-  }
-
-  export function hide() {
-    visible = false;
-  }
+  import type { Snippet } from "svelte";
+  let { visible = false, onDismissed = null, children }: {
+    visible?: boolean;
+    onDismissed: (() => void) | null;
+    children: Snippet<[]>;
+  } = $props();
 
   function handleBackdropClick(event: MouseEvent) {
     event.stopPropagation();
+    /* Only hide the dialog if the backdrop is clicked, not if a child element is clicked. */
     if (event.target === event.currentTarget) {
-      hide();
+      visible = false;
       if (onDismissed) {
         onDismissed();
       }
@@ -22,9 +19,9 @@
 </script>
 
 {#if visible}
-<div role="dialog" class="dialog" on:click={handleBackdropClick}>
+<div class="dialog" onclick={handleBackdropClick}>
   <div class="modal-content">
-    <slot />
+    {@render children()}
   </div>
 </div>
 {/if}

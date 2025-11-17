@@ -1,11 +1,15 @@
 <script lang="ts">
-  import type { SubLocation } from "$lib/database.js";
+  import type { Item, SubLocation } from "$lib/database.js";
   import ItemEntry from "./ItemEntry.svelte";
 
-  export let subLocation: SubLocation;
+  let { subLocation, onItemChange, expanded = false }: {
+    subLocation: SubLocation,
+    onItemChange: (item: Item, onCompleteOrError: () => void) => void,
+    expanded?: boolean
+  } = $props();
 
-  let expanded = false;
-  let items = Object.values(subLocation.items).sort((a, b) => a.name.localeCompare(b.name));
+  let items = $derived(Object.values(subLocation.items)
+      .sort((a, b) => a.name.localeCompare(b.name)));
 
   function onAddButtonClick(event: MouseEvent) {
     event.stopPropagation();
@@ -15,21 +19,16 @@
   function onToggleItemList() {
     expanded = !expanded;
   }
-
-  function onItemChange(item: any) {
-    // TODO: Implement this function
-    console.log("onItemChange", item);
-  }
 </script>
 
 <div class="sub-location-entry" class:expanded>
-  <div class="header" on:click={onToggleItemList}>
+  <div class="header" onclick={onToggleItemList}>
     <div class="name">{subLocation.name}</div>
     <div class="count">Entries: {items.length}</div>
     <div class="toggle-indicator">
       <div class="down-arrow">▼</div>
     </div>
-    <button type="button" class="add-button" on:click={onAddButtonClick}>+</button>
+    <button type="button" class="add-button" onclick={onAddButtonClick}>+</button>
   </div>
   <div class="item-list">
     {#if items.length === 0}
